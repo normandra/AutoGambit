@@ -138,7 +138,7 @@ func _init() -> void:
 	board_vb.add_theme_constant_override("separation", 5)
 	_board_panel.add_child(board_vb)
 
-	_board_head_lbl = UiTheme.make_wrap_label("PRI   ON    PYTHONIC RULE (TOP → BOTTOM)", 11, UiTheme.COL_MUTED)
+	_board_head_lbl = UiTheme.make_wrap_label("PRI  ·  ON  ·  PYTHONIC RULE (TOP TO BOTTOM)", 11, UiTheme.COL_MUTED)
 	board_vb.add_child(_board_head_lbl)
 	board_vb.add_child(UiTheme.make_hairline())
 
@@ -422,7 +422,7 @@ func _rebuild_gambit_rows(unit: Dictionary, eff: Dictionary) -> void:
 		_board_head_lbl.text = "MOVE ROW #%02d — Tap any row # to place here (or tap #%02d to cancel)" % [_moving_row_idx + 1, _moving_row_idx + 1]
 		_board_head_lbl.add_theme_color_override("font_color", UiTheme.COL_GOLD)
 	else:
-		_board_head_lbl.text = "PRI  ·  ON  ·  PYTHONIC RULE (TOP → BOTTOM · DRAG OR TAP # TO ORDER)"
+		_board_head_lbl.text = "PRI  ·  ON  ·  PYTHONIC RULE (TOP TO BOTTOM · DRAG OR TAP # TO ORDER)"
 		_board_head_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
 
 	_row_sel_lbl.text = "Row #%02d" % (_editing_row_idx + 1)
@@ -485,9 +485,11 @@ func _rebuild_gambit_rows(unit: Dictionary, eff: Dictionary) -> void:
 
 		var pri_btn := _PriorityHandle.new()
 		pri_btn.row_idx = r_idx
-		pri_btn.text = ("▸ %02d" % (r_idx + 1)) if is_moving else ("≡ %02d" % (r_idx + 1))
+		pri_btn.text = "%02d" % (r_idx + 1)
+		pri_btn.icon = UiTheme.get_kenney_icon("play" if is_moving else "rows")
+		pri_btn.expand_icon = true
 		pri_btn.tooltip_text = "Drag or click to reorder priority #%d" % (r_idx + 1)
-		pri_btn.custom_minimum_size = Vector2(46, 28)
+		pri_btn.custom_minimum_size = Vector2(54, 28)
 		UiTheme.style_accent_button(pri_btn, UiTheme.COL_COND if is_moving else Color(0.14, 0.17, 0.24), UiTheme.BORDER_GOLD if is_moving else UiTheme.BORDER_SLATE)
 		var cap_r1: int = r_idx
 		pri_btn.pressed.connect(func():
@@ -636,7 +638,7 @@ func _rebuild_chip_picker(unit: Dictionary, eff: Dictionary) -> void:
 
 	var slot_title: String = "Trigger" if _editing_slot == "condition" else _editing_slot.capitalize()
 	var narrow: bool = UiTheme.get_safe_vp_size(self).x < 500.0
-	_picker_header_lbl.text = "[%s] → Row #%02d" % [slot_title, _editing_row_idx + 1] if narrow else "Assign [%s] to %s Row #%02d" % [slot_title, str(unit["name"]), _editing_row_idx + 1]
+	_picker_header_lbl.text = "[%s] · Row #%02d" % [slot_title, _editing_row_idx + 1] if narrow else "Assign [%s] to %s Row #%02d" % [slot_title, str(unit["name"]), _editing_row_idx + 1]
 
 	var rows: Array = unit.get("gambit_rows", [])
 	var cur_inst_id: int = 0

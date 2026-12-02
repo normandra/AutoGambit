@@ -503,7 +503,7 @@ func show_unit_inspector(unit_data: Dictionary) -> void:
 		"support_mult": 0.0,
 	}
 	_inspector_vbox.add_child(RpgWidgets.build_character_sheet_header(unit_data, eff, [], true))
-	_inspector_vbox.add_child(UiTheme.make_wrap_label("Gambit Priority Script (Top → Bottom):", 13, UiTheme.COL_GOLD))
+	_inspector_vbox.add_child(UiTheme.make_wrap_label("Gambit Priority Script (Top to Bottom):", 13, UiTheme.COL_GOLD))
 
 	for idx in range(rows.size()):
 		var r: Dictionary = rows[idx]

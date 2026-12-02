@@ -82,16 +82,6 @@ func _detect_review_mode() -> void:
 
 
 func _build_ui_screens() -> void:
-	top_hud = TopHudBar.new()
-	top_hud.name = "TopHudBar"
-	top_hud.visible = false
-	top_hud.open_gambits_requested.connect(func(): open_gambit_editor())
-	top_hud.toggle_audio_requested.connect(func():
-		sfx.set_muted(not sfx.muted)
-		_refresh_top_hud()
-	)
-	ui_layer.add_child(top_hud)
-
 	map_view = MapView.new()
 	map_view.name = "MapView"
 	map_view.visible = false
@@ -107,6 +97,18 @@ func _build_ui_screens() -> void:
 	battle_hud.speed_toggled.connect(func(spd: float): _battle_speed = spd)
 	battle_hud.pause_toggled.connect(func(p: bool): _battle_paused = p)
 	ui_layer.add_child(battle_hud)
+
+	# Keep TopHudBar above MapView and BattleHud for rendering & pointer input, below modals
+	top_hud = TopHudBar.new()
+	top_hud.name = "TopHudBar"
+	top_hud.visible = false
+	top_hud.open_gambits_requested.connect(func(): open_gambit_editor())
+	top_hud.toggle_audio_requested.connect(func():
+		sfx.set_muted(not sfx.muted)
+		_refresh_top_hud()
+	)
+	top_hud.bar_height_changed.connect(func(_h: float): _sync_offsets())
+	ui_layer.add_child(top_hud)
 
 	title_overlay = TitleOverlay.new()
 	title_overlay.name = "TitleOverlay"
@@ -201,6 +203,7 @@ func _on_viewport_resized() -> void:
 	if arena != null:
 		arena.update_camera_for_viewport(sz)
 	_sync_offsets()
+	call_deferred("_sync_offsets")
 
 
 func _sync_offsets() -> void:
@@ -260,6 +263,7 @@ func show_map() -> void:
 	map_view.render_map(run_state)
 	_refresh_top_hud()
 	_sync_offsets()
+	call_deferred("_sync_offsets")
 
 
 func open_gambit_editor(focus_uid: String = "", tab_name: String = "gambits") -> void:
@@ -345,6 +349,7 @@ func _enter_battle_prep(node_type: String) -> void:
 	_refresh_prep_visuals()
 	_refresh_top_hud()
 	_sync_offsets()
+	call_deferred("_sync_offsets")
 
 
 func _refresh_prep_visuals() -> void:

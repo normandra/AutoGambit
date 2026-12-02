@@ -5,6 +5,7 @@ extends MarginContainer
 
 signal open_gambits_requested
 signal toggle_audio_requested
+signal bar_height_changed(new_height: float)
 
 var _panel: PanelContainer
 var _outer_box: BoxContainer
@@ -42,6 +43,7 @@ func _init() -> void:
 	hud_sb.content_margin_top = 5
 	hud_sb.content_margin_bottom = 5
 	_panel.add_theme_stylebox_override("panel", hud_sb)
+	_panel.resized.connect(func(): bar_height_changed.emit(get_bar_height()))
 	add_child(_panel)
 
 	_outer_box = BoxContainer.new()
@@ -161,6 +163,7 @@ func _relayout() -> void:
 		_action_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
 	if _last_run_state != null:
 		refresh(_last_run_state, not _gambits_btn.disabled, _mute_btn.text == "Off")
+	bar_height_changed.emit(get_bar_height())
 	_in_relayout = false
 
 
@@ -207,5 +210,5 @@ func _open_relics_modal() -> void:
 
 func get_bar_height() -> float:
 	if _panel != null:
-		return _panel.get_rect().size.y + 10.0
+		return maxf(_panel.get_rect().size.y, _panel.get_combined_minimum_size().y) + 10.0
 	return 48.0

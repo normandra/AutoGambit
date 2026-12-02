@@ -48,11 +48,12 @@ var _run_state: RunState = null
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.get_app_theme()
 
 	_margin = MarginContainer.new()
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_theme_constant_override("margin_left", 10)
 	_margin.add_theme_constant_override("margin_right", 10)
 	_margin.add_theme_constant_override("margin_top", 64)
@@ -181,7 +182,8 @@ class _DagCanvas extends Control:
 					UiTheme.style_accent_button(btn, base_col, UiTheme.BORDER_GOLD)
 				elif is_cleared or is_current:
 					UiTheme.style_accent_button(btn, Color(0.16, 0.30, 0.22), Color(0.45, 0.85, 0.55))
-					btn.text = "✓ " + btn.text
+					btn.icon = UiTheme.get_kenney_icon("check")
+					btn.expand_icon = true
 				else:
 					UiTheme.style_accent_button(btn, base_col.darkened(0.65), Color(0.24, 0.28, 0.36, 0.7))
 

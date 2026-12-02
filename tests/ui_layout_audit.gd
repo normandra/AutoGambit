@@ -181,6 +181,22 @@ func _run_audit() -> void:
 
 		print("  [CHECKED] Viewport %s (all 12 states)" % tag)
 
+	# 3. Dynamic Resize-in-Place Regression Check (Desktop -> Narrow Portrait while BATTLE_PREP is active)
+	svp.size = Vector2i(1280, 720)
+	m.run_state.floor_index = 2
+	m._enter_battle_prep("battle")
+	await process_frame
+	await process_frame
+	svp.size = Vector2i(390, 844)
+	await process_frame
+	await process_frame
+	_audit_visible_ui(m, Vector2(390, 844), "DynamicResize_1280to390_BattlePrep")
+	_violations.append_array(UiLayoutGuard.check_sibling_overlaps([
+		[m.top_hud._panel, m.battle_hud._top_banner],
+		[m.battle_hud._top_banner, m.battle_hud._bottom_dock],
+	], "DynamicResize_1280to390_Overlap"))
+	print("  [CHECKED] Dynamic Resize-in-Place 1280x720 -> 390x844 in BattlePrep")
+
 	svp.queue_free()
 	await process_frame
 
