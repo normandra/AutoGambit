@@ -1,7 +1,7 @@
 class_name ResponsiveModal
 extends Control
 
-## Clamped Gilded Obsidian modal container replacing fixed-size CenterContainer traps.
+## Clamped Ivalice-framed RPG modal container with painterly mist backdrop & Cinzel header.
 
 signal closed
 
@@ -11,6 +11,7 @@ var min_outer_pad: float = 12.0
 var _dimmer: ColorRect
 var _margin: MarginContainer
 var _panel: PanelContainer
+var _bg_tex: TextureRect
 var _root_vbox: VBoxContainer
 var _header_box: BoxContainer
 var _title_lbl: Label
@@ -29,7 +30,7 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 
 	_dimmer = ColorRect.new()
 	_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_dimmer.color = Color(0.02, 0.025, 0.045, 0.78)
+	_dimmer.color = Color(0.015, 0.022, 0.042, 0.78)
 	_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dimmer)
 
@@ -43,16 +44,18 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	_panel.custom_minimum_size = Vector2.ZERO
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var p_sb := UiTheme.make_panel_style(UiTheme.BG_PANEL, Color(0.86, 0.70, 0.36, 0.55), 10, 1)
-	p_sb.shadow_size = 14
-	p_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	p_sb.content_margin_left = 14
-	p_sb.content_margin_right = 14
-	p_sb.content_margin_top = 10
-	p_sb.content_margin_bottom = 12
-	_panel.add_theme_stylebox_override("panel", p_sb)
+	_panel.add_theme_stylebox_override("panel", UiTheme.make_ivalice_panel_style(16, 12))
 	_margin.add_child(_panel)
-	UiTheme.attach_kenney_border(_margin, Color(0.86, 0.70, 0.36, 0.26), true)
+
+	var mist_tex: Texture2D = UiTheme._load_tex(UiTheme.TEX_IVALICE_BG)
+	if mist_tex != null:
+		_bg_tex = TextureRect.new()
+		_bg_tex.texture = mist_tex
+		_bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_bg_tex.modulate = Color(0.58, 0.68, 0.85, 0.30)
+		_bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_panel.add_child(_bg_tex)
 
 	_root_vbox = VBoxContainer.new()
 	_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -69,16 +72,15 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	_title_lbl.text = p_title
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_lbl.add_theme_font_size_override("font_size", 18)
-	_title_lbl.add_theme_color_override("font_color", UiTheme.COL_GOLD)
+	UiTheme.apply_display_font(_title_lbl, 19, UiTheme.COL_GOLD)
 	_header_box.add_child(_title_lbl)
 
 	_close_btn = Button.new()
 	_close_btn.text = "Close"
 	_close_btn.icon = UiTheme.get_kenney_icon("close")
 	_close_btn.expand_icon = true
-	_close_btn.custom_minimum_size = Vector2(74, 30)
-	UiTheme.style_accent_button(_close_btn, Color(0.16, 0.19, 0.26), UiTheme.BORDER_SLATE)
+	_close_btn.custom_minimum_size = Vector2(76, 30)
+	UiTheme.style_accent_button(_close_btn, UiTheme.COL_ACTION, Color.WHITE)
 	_close_btn.visible = p_closable
 	_close_btn.pressed.connect(func():
 		visible = false
@@ -86,7 +88,7 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	)
 	_header_box.add_child(_close_btn)
 
-	_root_vbox.add_child(UiTheme.make_kenney_divider(Color(0.86, 0.70, 0.36, 0.42)))
+	_root_vbox.add_child(UiTheme.make_kenney_divider(Color(0.92, 0.76, 0.40, 0.60)))
 
 	_body_holder = MarginContainer.new()
 	_body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL

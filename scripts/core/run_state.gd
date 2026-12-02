@@ -141,6 +141,7 @@ func recruit_unit(hero_id: String, free: bool = true) -> Dictionary:
 		"hero_id": hero_id,
 		"name": str(base["name"]),
 		"role": str(base["role"]),
+		"portrait": str(base.get("portrait", "")),
 		"model_key": str(base["model_key"]),
 		"weapon_key": str(base.get("weapon_key", "")),
 		"shield_key": str(base.get("shield_key", "")),

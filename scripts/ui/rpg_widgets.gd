@@ -1,8 +1,78 @@
 class_name RpgWidgets
 extends RefCounted
 
-## Decluttered Obsidian & Illuminated Script RPG widgets:
-## Inline borderless Stat Chips, Calm Hero Ribbon, HUD Resource Metrics, and Left-Accent Gambit Cards.
+## Stylized Ivalice RPG UI widgets:
+## - Hero Portrait Avatars with active gold / idle steel filigree frames
+## - Sculpted Hero Ribbon with portrait thumbnail, Cinzel title & beveled HP bar
+## - Borderless translucent Stat Chips & HUD resource badges
+## - Sculpted metallic Gambit Cards with natural FF12 labels & Slay-the-Spire numbers
+
+
+static func build_hero_portrait_card(unit_data: Dictionary, active: bool, compact: bool = false, on_click: Callable = Callable()) -> Button:
+	var sz: Vector2 = Vector2(54, 58) if compact else Vector2(74, 78)
+	var btn := Button.new()
+	btn.name = "HeroPortrait_" + str(unit_data.get("uid", unit_data.get("id", "unit")))
+	btn.custom_minimum_size = sz
+	btn.tooltip_text = "%s — %s" % [str(unit_data.get("name", "Unit")), str(unit_data.get("role", ""))]
+	btn.clip_contents = true
+
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color(0.06, 0.08, 0.13, 0.96)
+	flat.set_border_width_all(0)
+	flat.set_corner_radius_all(6)
+	flat.set_content_margin_all(2)
+	btn.add_theme_stylebox_override("normal", flat)
+	btn.add_theme_stylebox_override("hover", flat)
+	btn.add_theme_stylebox_override("pressed", flat)
+
+	var p_path: String = str(unit_data.get("portrait", UnitDB.get_hero_portrait_path(str(unit_data.get("hero_id", "")))))
+	var p_tex: Texture2D = UiTheme._load_tex(p_path)
+	if p_tex != null:
+		var tr := TextureRect.new()
+		tr.texture = p_tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.modulate = Color.WHITE if active else Color(0.45, 0.50, 0.62, 0.78)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(tr)
+
+	# Bottom dark gradient strip for crisp readable Hero name
+	var band := ColorRect.new()
+	band.color = Color(0.03, 0.04, 0.08, 0.78)
+	band.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	band.offset_top = -17.0
+	band.offset_bottom = 0.0
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(band)
+
+	var nm := Label.new()
+	nm.text = str(unit_data.get("name", "Hero")).replace("Sir ", "").left(9)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nm.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	nm.offset_top = -18.0
+	nm.offset_bottom = -1.0
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.apply_ff12_text_outline(nm, 10 if compact else 11, UiTheme.COL_GOLD if active else Color(0.75, 0.80, 0.90))
+	btn.add_child(nm)
+
+	# Filigree Frame Overlay
+	var frame_tex: Texture2D = UiTheme._load_tex(UiTheme.TEX_PORTRAIT_ACTIVE if active else UiTheme.TEX_PORTRAIT_IDLE)
+	if frame_tex != null:
+		var np := NinePatchRect.new()
+		np.texture = frame_tex
+		np.patch_margin_left = 10
+		np.patch_margin_right = 10
+		np.patch_margin_top = 10
+		np.patch_margin_bottom = 10
+		np.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		np.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(np)
+
+	if on_click.is_valid():
+		btn.pressed.connect(on_click)
+	return btn
 
 
 static func build_stat_tile(icon_key: String, short_lbl: String, value_str: String, accent: Color, tooltip_str: String) -> PanelContainer:
@@ -12,18 +82,19 @@ static func build_stat_tile(icon_key: String, short_lbl: String, value_str: Stri
 	tile.mouse_filter = Control.MOUSE_FILTER_PASS
 	tile.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.068, 0.10, 0.72)
-	sb.set_border_width_all(0)
+	sb.bg_color = Color(0.055, 0.070, 0.115, 0.78)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.35)
+	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 7
-	sb.content_margin_right = 8
+	sb.content_margin_left = 6
+	sb.content_margin_right = 7
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 3
 	tile.add_theme_stylebox_override("panel", sb)
 
 	var hb := HBoxContainer.new()
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_theme_constant_override("separation", 5)
+	hb.add_theme_constant_override("separation", 4)
 	tile.add_child(hb)
 
 	var tex: Texture2D = UiTheme.get_kenney_icon(icon_key)
@@ -39,16 +110,18 @@ static func build_stat_tile(icon_key: String, short_lbl: String, value_str: Stri
 
 	var val_lbl := Label.new()
 	val_lbl.text = value_str
+	val_lbl.custom_minimum_size = Vector2(10, 14)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	val_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	val_lbl.add_theme_font_size_override("font_size", 13)
-	val_lbl.add_theme_color_override("font_color", Color.WHITE)
+	UiTheme.apply_ff12_text_outline(val_lbl, 12, Color.WHITE)
 	hb.add_child(val_lbl)
 
 	var k_lbl := Label.new()
 	k_lbl.text = short_lbl
 	k_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k_lbl.add_theme_font_override("font", UiTheme.get_bold_font())
 	k_lbl.add_theme_font_size_override("font_size", 10)
-	k_lbl.add_theme_color_override("font_color", accent.lightened(0.32))
+	k_lbl.add_theme_color_override("font_color", accent.lightened(0.35))
 	hb.add_child(k_lbl)
 
 	return tile
@@ -89,8 +162,7 @@ static func build_hud_resource_badge(icon_key: String, value_str: String, accent
 	lbl.name = "ValLabel"
 	lbl.text = value_str
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", accent.lightened(0.40))
+	UiTheme.apply_ff12_text_outline(lbl, 13, accent.lightened(0.42))
 	hb.add_child(lbl)
 	return badge
 
@@ -100,33 +172,51 @@ static func build_character_sheet_header(unit_data: Dictionary, eff_stats: Dicti
 	var card := PanelContainer.new()
 	card.name = "CharacterSheetHeader"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", UiTheme.make_left_accent_card_style(accent, Color(0.082, 0.096, 0.138, 0.96), 8))
+	card.add_theme_stylebox_override("panel", UiTheme.make_card_skin_style(accent, 10, 7))
+
+	var outer_hb := HBoxContainer.new()
+	outer_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer_hb.add_theme_constant_override("separation", 10)
+	card.add_child(outer_hb)
+
+	var p_path: String = str(unit_data.get("portrait", UnitDB.get_hero_portrait_path(str(unit_data.get("hero_id", "")))))
+	var p_tex: Texture2D = UiTheme._load_tex(p_path)
+	if p_tex != null:
+		var p_holder := Control.new()
+		p_holder.custom_minimum_size = Vector2(44, 44)
+		p_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var p_tr := TextureRect.new()
+		p_tr.texture = p_tex
+		p_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		p_holder.add_child(p_tr)
+		var f_tex := UiTheme._load_tex(UiTheme.TEX_PORTRAIT_ACTIVE)
+		if f_tex != null:
+			var np := NinePatchRect.new()
+			np.texture = f_tex
+			np.patch_margin_left = 8
+			np.patch_margin_right = 8
+			np.patch_margin_top = 8
+			np.patch_margin_bottom = 8
+			np.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			p_holder.add_child(np)
+		outer_hb.add_child(p_holder)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 5)
-	card.add_child(vb)
+	outer_hb.add_child(vb)
 
-	# Row 1: Calm Hero Identity + Slim HP Gauge
+	# Row 1: Engraved Name + Role + Sleek HP Bar
 	var id_hb := HBoxContainer.new()
 	id_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	id_hb.add_theme_constant_override("separation", 8)
+	id_hb.add_theme_constant_override("separation", 6)
 	vb.add_child(id_hb)
-
-	var crest_tex: Texture2D = UiTheme.get_kenney_icon("atk" if int(eff_stats.get("atk", 0)) >= int(eff_stats.get("mnd", 0)) else "mnd")
-	if crest_tex != null:
-		var c_icon := TextureRect.new()
-		c_icon.texture = crest_tex
-		c_icon.custom_minimum_size = Vector2(20, 20)
-		c_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		c_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		c_icon.modulate = accent.lightened(0.30)
-		id_hb.add_child(c_icon)
 
 	var name_lbl := Label.new()
 	name_lbl.text = str(unit_data.get("name", "Unit"))
-	name_lbl.add_theme_font_size_override("font_size", 15)
-	name_lbl.add_theme_color_override("font_color", UiTheme.COL_GOLD)
+	UiTheme.apply_display_font(name_lbl, 16, UiTheme.COL_GOLD)
 	id_hb.add_child(name_lbl)
 
 	var role_lbl := Label.new()
@@ -141,16 +231,20 @@ static func build_character_sheet_header(unit_data: Dictionary, eff_stats: Dicti
 	var hp_max: int = maxi(1, int(eff_stats.get("max_hp", unit_data.get("max_hp", 100))))
 
 	var hp_bar := ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(72, 8)
+	hp_bar.custom_minimum_size = Vector2(68, 9)
 	hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp_bar.max_value = float(hp_max)
 	hp_bar.value = float(hp_cur)
 	hp_bar.show_percentage = false
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.28, 0.80, 0.48)
+	fill.bg_color = Color(0.28, 0.84, 0.50)
+	fill.border_color = Color(0.75, 1.0, 0.85, 0.6)
+	fill.border_width_top = 1
 	fill.set_corner_radius_all(3)
 	var bg_b := StyleBoxFlat.new()
-	bg_b.bg_color = Color(0.04, 0.05, 0.08)
+	bg_b.bg_color = Color(0.04, 0.05, 0.09)
+	bg_b.border_color = Color(0.32, 0.38, 0.50, 0.7)
+	bg_b.set_border_width_all(1)
 	bg_b.set_corner_radius_all(3)
 	hp_bar.add_theme_stylebox_override("fill", fill)
 	hp_bar.add_theme_stylebox_override("background", bg_b)
@@ -158,16 +252,15 @@ static func build_character_sheet_header(unit_data: Dictionary, eff_stats: Dicti
 
 	var hp_lbl := Label.new()
 	hp_lbl.text = "%d/%d" % [hp_cur, hp_max]
-	hp_lbl.add_theme_font_size_override("font_size", 12)
-	hp_lbl.add_theme_color_override("font_color", Color(0.68, 0.95, 0.76))
+	UiTheme.apply_ff12_text_outline(hp_lbl, 12, Color(0.70, 0.96, 0.78))
 	id_hb.add_child(hp_lbl)
 
 	vb.add_child(UiTheme.make_hairline())
 
-	# Row 2: Borderless Inline Stat Chips
+	# Row 2: Borderless Stat Chips
 	var stats_flow := HFlowContainer.new()
 	stats_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_flow.add_theme_constant_override("h_separation", 6)
+	stats_flow.add_theme_constant_override("h_separation", 5)
 	stats_flow.add_theme_constant_override("v_separation", 4)
 	vb.add_child(stats_flow)
 
@@ -220,7 +313,7 @@ static func build_gambit_card(
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.tooltip_text = GambitFormatter.format_chip_tooltip(gambit_id, upgraded, unit_stats)
-	card.add_theme_stylebox_override("panel", UiTheme.make_left_accent_card_style(col, UiTheme.BG_CARD, 8))
+	card.add_theme_stylebox_override("panel", UiTheme.make_card_skin_style(col, 10, 7))
 
 	var outer := BoxContainer.new()
 	outer.vertical = narrow
@@ -233,7 +326,7 @@ static func build_gambit_card(
 	body_vb.add_theme_constant_override("separation", 3)
 	outer.add_child(body_vb)
 
-	# Header: Icon + Pythonic Token + Human Name + Inspect Button
+	# Header: Icon + Crisp FF12 Label + Inspect Button
 	var head_hb := HBoxContainer.new()
 	head_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_hb.add_theme_constant_override("separation", 6)
@@ -249,19 +342,16 @@ static func build_gambit_card(
 		icon_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head_hb.add_child(icon_tr)
 
-	var py_tok: String = GambitDB.get_py_token(gambit_id, upgraded)
-	var human_name: String = GambitDB.format_chip_label(gambit_id, upgraded)
-	var title_bb: String = "[color=#%s][b]%s[/b][/color]  [color=#c5cedf]%s[/color]" % [col.lightened(0.40).to_html(false), py_tok, human_name]
-	var title_rtl := UiTheme.make_rich_desc(title_bb, 13)
-	title_rtl.tooltip_text = card.tooltip_text
-	head_hb.add_child(title_rtl)
+	var title_lbl := UiTheme.make_wrap_label(GambitDB.get_ff_label(gambit_id, upgraded), 14, UiTheme.COL_GOLD if upgraded else Color.WHITE)
+	UiTheme.apply_ff12_text_outline(title_lbl, 14, UiTheme.COL_GOLD if upgraded else Color.WHITE)
+	head_hb.add_child(title_lbl)
 
 	if on_inspect.is_valid():
 		var info_btn := Button.new()
 		info_btn.text = "?"
 		info_btn.tooltip_text = "Inspect scaling & keyword rules"
 		info_btn.custom_minimum_size = Vector2(26, 26)
-		UiTheme.style_accent_button(info_btn, Color(0.14, 0.17, 0.25), col)
+		UiTheme.style_accent_button(info_btn, col, col)
 		info_btn.pressed.connect(on_inspect)
 		head_hb.add_child(info_btn)
 
@@ -272,7 +362,7 @@ static func build_gambit_card(
 	if owner_badge != "":
 		badge_parts.append(owner_badge)
 
-	var pill_lbl := UiTheme.make_wrap_label(" · ".join(badge_parts), 11, UiTheme.COL_MUTED)
+	var pill_lbl := UiTheme.make_wrap_label(" · ".join(badge_parts), 11, col.lightened(0.45))
 	pill_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body_vb.add_child(pill_lbl)
 

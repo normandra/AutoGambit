@@ -41,17 +41,33 @@ func _run_all() -> void:
 		var tex: Resource = load(p)
 		if not (tex is Texture2D):
 			missing_ui.append(p)
-	_assert(missing_ui.is_empty(), "All %d Kenney 2D UI textures & icons load as Texture2D (missing=%s)" % [UiTheme.get_all_ui_asset_paths().size(), str(missing_ui)])
+	_assert(missing_ui.is_empty(), "All %d stylized SVG, backdrop & Kenney 2D UI textures load as Texture2D (missing=%s)" % [UiTheme.get_all_ui_asset_paths().size(), str(missing_ui)])
 
-	# Verify uniform Slay-the-Spire Gambit formatting & scaling clarification tooltips
+	var missing_portraits: Array[String] = []
+	for p in UnitDB.get_all_portrait_paths():
+		var tex: Resource = load(p)
+		if not (tex is Texture2D):
+			missing_portraits.append(p)
+	_assert(missing_portraits.size() == 0 and UnitDB.get_all_portrait_paths().size() == 7, "All 7 Hero Portrait PNGs load cleanly (missing=%s)" % str(missing_portraits))
+
+	var missing_fonts: Array[String] = []
+	for fp in UiTheme.get_all_font_paths():
+		var f: Resource = load(fp)
+		if not (f is Font):
+			missing_fonts.append(fp)
+	_assert(missing_fonts.is_empty(), "All %d bundled OFL fantasy fonts load cleanly (missing=%s)" % [UiTheme.get_all_font_paths().size(), str(missing_fonts)])
+
+	# Verify uniform Slay-the-Spire Gambit formatting, FF12 natural phrasing & scaling tooltips
 	var sample_stats: Dictionary = {"atk": 20, "mnd": 18, "def": 6, "spd": 32, "support_mult": 0.0}
 	var fmt_ok: bool = true
 	for cat in ["target", "condition", "action"]:
 		for gid in GambitDB.get_obtainable_ids(cat):
 			var bb: String = GambitFormatter.format_chip_bbcode(gid, false, sample_stats)
 			var tip: String = GambitFormatter.format_chip_tooltip(gid, false, sample_stats)
-			var py: String = GambitDB.get_py_token(gid, false)
-			if bb.is_empty() or tip.is_empty() or py.is_empty() or bb.contains("{VAL}") or bb.contains("{DET}"):
+			var ff: String = GambitDB.get_ff_label(gid, false)
+			if bb.is_empty() or tip.is_empty() or ff.is_empty() or bb.contains("{VAL}") or bb.contains("{DET}"):
+				fmt_ok = false
+			if ff.contains("_") or ff.contains("()"):
 				fmt_ok = false
 			if cat == "action":
 				var kind: String = str(GambitDB.get_chip(gid).get("kind", ""))
@@ -59,11 +75,13 @@ func _run_all() -> void:
 					fmt_ok = false
 				if not (kind in ["buff", "surge"]) and not tip.contains("Scaling:"):
 					fmt_ok = false
-	var py_row0: String = GambitFormatter.format_pythonic_row_bbcode(0, "t_nearest_enemy", "c_always", "a_strike", 0, sample_stats, [], true)
-	var py_row1: String = GambitFormatter.format_pythonic_row_bbcode(1, "t_self", "c_self_no_shield", "a_brace", 0, sample_stats, [], false)
-	if not py_row0.contains("if") or not py_row0.contains("nearest_foe") or not py_row0.contains("strike()") or not py_row1.contains("elif") or not py_row1.contains("disabled"):
+	var eff_valid: String = GambitFormatter.format_row_effect_bbcode("t_nearest_enemy", "c_always", "a_strike", 0, sample_stats, [], 0, true)
+	var eff_off: String = GambitFormatter.format_row_effect_bbcode("t_self", "c_self_no_shield", "a_brace", 0, sample_stats, [], 1, false)
+	var eff_inc: String = GambitFormatter.format_row_effect_bbcode("t_self", "", "a_brace", 0, sample_stats, [], 1, true)
+	var eff_mis: String = GambitFormatter.format_row_effect_bbcode("t_self", "c_always", "a_strike", 0, sample_stats, [], 1, true)
+	if not eff_valid.contains("damage") or not eff_off.contains("Disabled") or not eff_inc.contains("Select") or not eff_mis.contains("Incompatible"):
 		fmt_ok = false
-	_assert(fmt_ok, "GambitFormatter generates stat-colored BBCode, Pythonic tokens & if/elif syntax for all obtainable Gambits")
+	_assert(fmt_ok, "GambitDB.get_ff_label & GambitFormatter render natural FF12 labels and STS effects with zero code syntax")
 
 	# Verify clean non-generic Title screen copy
 	var sub_txt: String = main_inst.title_overlay._sub_lbl.text.to_lower()

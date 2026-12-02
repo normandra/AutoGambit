@@ -37,20 +37,13 @@ func _init() -> void:
 	_root_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_margin.add_child(_root_vbox)
 
-	# Centered Floating Top Title Plaque
+	# Centered Floating Top Title Plaque (Sculpted Gold-Bronze Plaque + Cinzel Engraved Title)
 	_top_card = PanelContainer.new()
 	_top_card.name = "TitleTopCard"
 	_top_card.clip_contents = true
 	_top_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_top_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var top_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.88), Color(0.86, 0.70, 0.36, 0.55), 10, 1)
-	top_sb.shadow_size = 12
-	top_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
-	top_sb.content_margin_left = 20
-	top_sb.content_margin_right = 20
-	top_sb.content_margin_top = 10
-	top_sb.content_margin_bottom = 10
-	_top_card.add_theme_stylebox_override("panel", top_sb)
+	_top_card.add_theme_stylebox_override("panel", UiTheme.make_gold_plaque_style(22, 10))
 	_root_vbox.add_child(_top_card)
 
 	var top_vb := VBoxContainer.new()
@@ -59,17 +52,17 @@ func _init() -> void:
 	_top_card.add_child(top_vb)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "A U T O G A M B I T"
+	title_lbl.text = "AUTOGAMBIT"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.add_theme_font_size_override("font_size", 26)
-	title_lbl.add_theme_color_override("font_color", UiTheme.COL_GOLD)
+	UiTheme.apply_display_font(title_lbl, 28, UiTheme.COL_GOLD)
 	top_vb.add_child(title_lbl)
 
-	top_vb.add_child(UiTheme.make_kenney_divider(Color(0.86, 0.70, 0.36, 0.55)))
+	top_vb.add_child(UiTheme.make_kenney_divider(Color(0.92, 0.76, 0.40, 0.72)))
 
 	_sub_lbl = UiTheme.make_wrap_label("Tactics Written in Steel", 13, UiTheme.COL_MUTED)
 	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.apply_ff12_text_outline(_sub_lbl, 13, UiTheme.COL_MUTED)
 	top_vb.add_child(_sub_lbl)
 
 	# Clear Center Spacer revealing the 3D Kenney Dungeon Diorama
@@ -80,20 +73,13 @@ func _init() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root_vbox.add_child(spacer)
 
-	# Centered Floating Bottom Action Dock
+	# Centered Floating Bottom Action Dock (Sculpted Gold-Bronze Plaque)
 	_bottom_card = PanelContainer.new()
 	_bottom_card.name = "TitleBottomCard"
 	_bottom_card.clip_contents = true
 	_bottom_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bottom_card.size_flags_vertical = Control.SIZE_SHRINK_END
-	var bot_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.90), UiTheme.BORDER_SLATE, 10, 1)
-	bot_sb.shadow_size = 12
-	bot_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
-	bot_sb.content_margin_left = 12
-	bot_sb.content_margin_right = 12
-	bot_sb.content_margin_top = 10
-	bot_sb.content_margin_bottom = 10
-	_bottom_card.add_theme_stylebox_override("panel", bot_sb)
+	_bottom_card.add_theme_stylebox_override("panel", UiTheme.make_gold_plaque_style(14, 10))
 	_root_vbox.add_child(_bottom_card)
 
 	_btn_box = BoxContainer.new()

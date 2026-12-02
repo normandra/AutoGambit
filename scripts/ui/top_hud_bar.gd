@@ -37,12 +37,7 @@ func _init() -> void:
 	_panel.name = "TopHudPanel"
 	_panel.clip_contents = true
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hud_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.90), Color(0.86, 0.70, 0.36, 0.45), 8, 1)
-	hud_sb.content_margin_left = 10
-	hud_sb.content_margin_right = 10
-	hud_sb.content_margin_top = 5
-	hud_sb.content_margin_bottom = 5
-	_panel.add_theme_stylebox_override("panel", hud_sb)
+	_panel.add_theme_stylebox_override("panel", UiTheme.make_gold_plaque_style(12, 6))
 	_panel.resized.connect(func(): bar_height_changed.emit(get_bar_height()))
 	add_child(_panel)
 

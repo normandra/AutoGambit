@@ -9,6 +9,7 @@ const HEROES: Dictionary = {
 		"id": "hero_aldric",
 		"name": "Sir Aldric",
 		"role": "Vanguard",
+		"portrait": "res://assets/ui/portraits/hero_aldric.png",
 		"model_key": "soldier",
 		"weapon_key": "sword",
 		"shield_key": "shield_rect",
@@ -31,6 +32,7 @@ const HEROES: Dictionary = {
 		"id": "hero_lyra",
 		"name": "Lyra",
 		"role": "Ranger-Cleric",
+		"portrait": "res://assets/ui/portraits/hero_lyra.png",
 		"model_key": "human",
 		"weapon_key": "spear",
 		"shield_key": "",
@@ -53,6 +55,7 @@ const HEROES: Dictionary = {
 		"id": "hero_kael",
 		"name": "Kael",
 		"role": "Berserker",
+		"portrait": "res://assets/ui/portraits/hero_kael.png",
 		"model_key": "blocky_a",
 		"weapon_key": "sword",
 		"shield_key": "",
@@ -75,6 +78,7 @@ const HEROES: Dictionary = {
 		"id": "hero_vex",
 		"name": "Vex",
 		"role": "Alchemist",
+		"portrait": "res://assets/ui/portraits/hero_vex.png",
 		"model_key": "blocky_c",
 		"weapon_key": "potion",
 		"shield_key": "",
@@ -97,6 +101,7 @@ const HEROES: Dictionary = {
 		"id": "hero_sera",
 		"name": "Sera",
 		"role": "Paladin",
+		"portrait": "res://assets/ui/portraits/hero_sera.png",
 		"model_key": "blocky_e",
 		"weapon_key": "sword",
 		"shield_key": "shield_round",
@@ -119,6 +124,7 @@ const HEROES: Dictionary = {
 		"id": "hero_orin",
 		"name": "Orin",
 		"role": "Arcanist",
+		"portrait": "res://assets/ui/portraits/hero_orin.png",
 		"model_key": "blocky_i",
 		"weapon_key": "spear",
 		"shield_key": "",
@@ -141,6 +147,7 @@ const HEROES: Dictionary = {
 		"id": "hero_nyx",
 		"name": "Nyx",
 		"role": "Assassin",
+		"portrait": "res://assets/ui/portraits/hero_nyx.png",
 		"model_key": "blocky_m",
 		"weapon_key": "sword",
 		"shield_key": "",
@@ -394,4 +401,18 @@ static func get_recruitable_hero_ids(exclude_ids: Array[String]) -> Array[String
 		var hid: String = str(key)
 		if not exclude_ids.has(hid):
 			out.append(hid)
+	return out
+
+
+static func get_hero_portrait_path(hero_id: String) -> String:
+	var h: Dictionary = get_hero(hero_id)
+	return str(h.get("portrait", ""))
+
+
+static func get_all_portrait_paths() -> Array[String]:
+	var out: Array[String] = []
+	for key in HEROES.keys():
+		var p: String = str(HEROES[key].get("portrait", ""))
+		if p != "":
+			out.append(p)
 	return out

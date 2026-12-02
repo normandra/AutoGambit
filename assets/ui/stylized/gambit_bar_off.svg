@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="44" viewBox="0 0 256 44">
+  <defs>
+    <linearGradient id="bgOff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69758b"/>
+      <stop offset="16%" stop-color="#454f63"/>
+      <stop offset="54%" stop-color="#2d3444"/>
+      <stop offset="88%" stop-color="#374054"/>
+      <stop offset="100%" stop-color="#1e2430"/>
+    </linearGradient>
+    <linearGradient id="rimOff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#96a3bb"/>
+      <stop offset="55%" stop-color="#485266"/>
+      <stop offset="100%" stop-color="#131720"/>
+    </linearGradient>
+    <linearGradient id="sheenOff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="1" width="255" height="42" rx="7" fill="#0d1017"/>
+  <rect x="1.5" y="2" width="253" height="39" rx="6" fill="url(#bgOff)" stroke="url(#rimOff)" stroke-width="1.5"/>
+  <rect x="4" y="3.5" width="248" height="13" rx="4" fill="url(#sheenOff)"/>
+</svg>

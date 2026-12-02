@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="44" viewBox="0 0 256 44">
+  <defs>
+    <linearGradient id="bgMove" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe7a3"/>
+      <stop offset="15%" stop-color="#d8a846"/>
+      <stop offset="55%" stop-color="#9a6b1e"/>
+      <stop offset="88%" stop-color="#ba882c"/>
+      <stop offset="100%" stop-color="#61400c"/>
+    </linearGradient>
+    <linearGradient id="rimMove" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4cc"/>
+      <stop offset="50%" stop-color="#c99a3c"/>
+      <stop offset="100%" stop-color="#382405"/>
+    </linearGradient>
+    <linearGradient id="sheenMove" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="1" width="255" height="42" rx="7" fill="#1e1304"/>
+  <rect x="1.5" y="2" width="253" height="39" rx="6" fill="url(#bgMove)" stroke="url(#rimMove)" stroke-width="1.5"/>
+  <rect x="4" y="3.5" width="248" height="14" rx="4" fill="url(#sheenMove)"/>
+</svg>

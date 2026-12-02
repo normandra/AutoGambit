@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="44" viewBox="0 0 256 44">
+  <defs>
+    <linearGradient id="bgBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8ec8f8"/>
+      <stop offset="14%" stop-color="#4e94da"/>
+      <stop offset="52%" stop-color="#295ea3"/>
+      <stop offset="86%" stop-color="#3572ba"/>
+      <stop offset="100%" stop-color="#193b6b"/>
+    </linearGradient>
+    <linearGradient id="rimBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbe7ff"/>
+      <stop offset="50%" stop-color="#3b6ea6"/>
+      <stop offset="100%" stop-color="#0b172a"/>
+    </linearGradient>
+    <linearGradient id="sheenBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="1" width="255" height="42" rx="7" fill="#09111e"/>
+  <rect x="1.5" y="2" width="253" height="39" rx="6" fill="url(#bgBlue)" stroke="url(#rimBlue)" stroke-width="1.5"/>
+  <rect x="4" y="3.5" width="248" height="14" rx="4" fill="url(#sheenBlue)"/>
+  <line x1="6" y1="39.5" x2="250" y2="39.5" stroke="#6aa6e8" stroke-opacity="0.45" stroke-width="1"/>
+</svg>

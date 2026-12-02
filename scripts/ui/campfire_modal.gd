@@ -82,13 +82,37 @@ func _rebuild() -> void:
 			if not recruits.is_empty():
 				var hid: String = recruits[_run_state.rng.randi() % recruits.size()]
 				var h: Dictionary = UnitDB.get_hero(hid)
+				var rec_card := PanelContainer.new()
+				rec_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				rec_card.add_theme_stylebox_override("panel", UiTheme.make_card_skin_style(UiTheme.COL_TARGET, 10, 8))
+				_vbox.add_child(rec_card)
+
+				var r_hb := BoxContainer.new()
+				r_hb.vertical = UiTheme.get_safe_vp_size(self).x < 460.0
+				r_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				r_hb.add_theme_constant_override("separation", 10)
+				rec_card.add_child(r_hb)
+
+				var p_tex: Texture2D = UiTheme._load_tex(str(h.get("portrait", "")))
+				if p_tex != null:
+					var p_box := Control.new()
+					p_box.custom_minimum_size = Vector2(46, 46)
+					p_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					var p_tr := TextureRect.new()
+					p_tr.texture = p_tex
+					p_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					p_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					p_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+					p_box.add_child(p_tr)
+					r_hb.add_child(p_box)
+
 				var rec_btn := Button.new()
 				rec_btn.name = "CampRecruitButton"
 				rec_btn.text = "Recruit %s (%s) — Free!" % [str(h["name"]), str(h["role"])]
 				rec_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				rec_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				rec_btn.custom_minimum_size = Vector2(0, 46)
-				UiTheme.style_accent_button(rec_btn, UiTheme.COL_TARGET)
+				rec_btn.custom_minimum_size = Vector2(0, 44)
+				UiTheme.style_accent_button(rec_btn, UiTheme.COL_TARGET, UiTheme.BORDER_GOLD)
 				var cap_hid: String = hid
 				rec_btn.pressed.connect(func():
 					if not _scroll.was_recent_drag():
@@ -96,7 +120,7 @@ func _rebuild() -> void:
 						visible = false
 						campfire_finished.emit()
 				)
-				_vbox.add_child(rec_btn)
+				r_hb.add_child(rec_btn)
 	else:
 		var back_btn := Button.new()
 		back_btn.text = "Back"

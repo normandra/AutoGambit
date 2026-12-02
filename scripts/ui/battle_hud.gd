@@ -63,18 +63,13 @@ func _init() -> void:
 	_chrome_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chrome_margin.add_child(_chrome_vbox)
 
-	# Centered Compact Top Battle Banner / Boss Telegraph Pill
+	# Centered Compact Top Battle Banner (Sculpted Gold-Bronze Plaque)
 	_top_banner = PanelContainer.new()
 	_top_banner.name = "BattleTopBanner"
 	_top_banner.clip_contents = true
 	_top_banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_top_banner.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var tb_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.86), Color(0.86, 0.70, 0.36, 0.38), 8, 1)
-	tb_sb.content_margin_left = 14
-	tb_sb.content_margin_right = 14
-	tb_sb.content_margin_top = 5
-	tb_sb.content_margin_bottom = 5
-	_top_banner.add_theme_stylebox_override("panel", tb_sb)
+	_top_banner.add_theme_stylebox_override("panel", UiTheme.make_gold_plaque_style(14, 6))
 	_chrome_vbox.add_child(_top_banner)
 
 	var top_vb := VBoxContainer.new()
@@ -82,8 +77,9 @@ func _init() -> void:
 	top_vb.add_theme_constant_override("separation", 4)
 	_top_banner.add_child(top_vb)
 
-	_banner_lbl = UiTheme.make_wrap_label("Deployment", 13, UiTheme.COL_GOLD)
+	_banner_lbl = UiTheme.make_wrap_label("Deployment", 14, UiTheme.COL_GOLD)
 	_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.apply_ff12_text_outline(_banner_lbl, 14, UiTheme.COL_GOLD)
 	top_vb.add_child(_banner_lbl)
 
 	_boss_bar_box = VBoxContainer.new()
@@ -112,20 +108,13 @@ func _init() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chrome_vbox.add_child(spacer)
 
-	# Centered Compact Floating Bottom Dock
+	# Centered Compact Floating Bottom Dock (Sculpted Gold-Bronze Plaque)
 	_bottom_dock = PanelContainer.new()
 	_bottom_dock.name = "BattleBottomDock"
 	_bottom_dock.clip_contents = true
 	_bottom_dock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bottom_dock.size_flags_vertical = Control.SIZE_SHRINK_END
-	var bd_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.90), UiTheme.BORDER_SLATE, 10, 1)
-	bd_sb.shadow_size = 10
-	bd_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	bd_sb.content_margin_left = 10
-	bd_sb.content_margin_right = 10
-	bd_sb.content_margin_top = 8
-	bd_sb.content_margin_bottom = 8
-	_bottom_dock.add_theme_stylebox_override("panel", bd_sb)
+	_bottom_dock.add_theme_stylebox_override("panel", UiTheme.make_gold_plaque_style(12, 8))
 	_chrome_vbox.add_child(_bottom_dock)
 
 	var dock_vb := VBoxContainer.new()
@@ -307,8 +296,7 @@ func _rebuild_unit_widgets(units: Array[Dictionary]) -> void:
 		var name_lbl := Label.new()
 		name_lbl.text = str(u["name"]).left(18)
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.add_theme_font_size_override("font_size", 10)
-		name_lbl.add_theme_color_override("font_color", Color.WHITE)
+		UiTheme.apply_ff12_text_outline(name_lbl, 10, Color.WHITE)
 		vb.add_child(name_lbl)
 
 		var hp_bar := ProgressBar.new()
@@ -503,33 +491,72 @@ func show_unit_inspector(unit_data: Dictionary) -> void:
 		"support_mult": 0.0,
 	}
 	_inspector_vbox.add_child(RpgWidgets.build_character_sheet_header(unit_data, eff, [], true))
-	_inspector_vbox.add_child(UiTheme.make_wrap_label("Gambit Priority Script (Top to Bottom):", 13, UiTheme.COL_GOLD))
+	_inspector_vbox.add_child(UiTheme.make_wrap_label("Gambits (Evaluated Top to Bottom):", 13, UiTheme.COL_GOLD))
 
+	var narrow_insp: bool = UiTheme.get_safe_vp_size(self).x < 520.0
 	for idx in range(rows.size()):
 		var r: Dictionary = rows[idx]
 		var t_id: String = str(r.get("target", ""))
 		var c_id: String = str(r.get("condition", ""))
 		var a_id: String = str(r.get("action", ""))
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.tooltip_text = GambitFormatter.format_chip_tooltip(a_id, false, eff)
-		card.add_theme_stylebox_override("panel", UiTheme.make_left_accent_card_style(UiTheme.BORDER_GOLD if idx == 0 else UiTheme.BORDER_SLATE, UiTheme.BG_CARD, 7))
-		var hb := HBoxContainer.new()
-		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hb.add_theme_constant_override("separation", 8)
-		card.add_child(hb)
+		var tone: String = "blue" if GambitDB.is_support_row(t_id, a_id) else "red"
+
+		var row_wrap := VBoxContainer.new()
+		row_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_wrap.add_theme_constant_override("separation", 3)
+		_inspector_vbox.add_child(row_wrap)
+
+		var bar := PanelContainer.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.tooltip_text = GambitFormatter.format_chip_tooltip(a_id, false, eff)
+		bar.add_theme_stylebox_override("panel", UiTheme.make_gambit_bar_style(tone))
+		row_wrap.add_child(bar)
+
+		var bar_box := BoxContainer.new()
+		bar_box.vertical = narrow_insp
+		bar_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar_box.add_theme_constant_override("separation", 6)
+		bar.add_child(bar_box)
+
+		var left_hb := HBoxContainer.new()
+		left_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left_hb.add_theme_constant_override("separation", 6)
+		bar_box.add_child(left_hb)
 
 		var num := Label.new()
 		num.text = "%02d" % (idx + 1)
 		num.custom_minimum_size = Vector2(22, 24)
-		num.add_theme_font_size_override("font_size", 13)
-		num.add_theme_color_override("font_color", UiTheme.COL_GOLD)
-		hb.add_child(num)
+		num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		UiTheme.apply_ff12_text_outline(num, 12, UiTheme.COL_GOLD)
+		left_hb.add_child(num)
 
-		var bb: String = GambitFormatter.format_pythonic_row_bbcode(idx, t_id, c_id, a_id, 0, eff, [], true)
-		var rtl := UiTheme.make_rich_desc(bb, 12)
-		rtl.tooltip_text = card.tooltip_text
-		hb.add_child(rtl)
-		_inspector_vbox.add_child(card)
+		var cond_lbl := UiTheme.make_wrap_label("%s : %s" % [GambitDB.get_ff_label(t_id, false), GambitDB.get_ff_label(c_id, false)], 13, Color.WHITE)
+		cond_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		UiTheme.apply_ff12_text_outline(cond_lbl, 13, Color.WHITE)
+		left_hb.add_child(cond_lbl)
+
+		var cap := PanelContainer.new()
+		cap.custom_minimum_size = Vector2(128, 28)
+		cap.add_theme_stylebox_override("panel", UiTheme.make_gambit_capsule_style(tone, false, false))
+		bar_box.add_child(cap)
+
+		var cap_hb := HBoxContainer.new()
+		cap_hb.add_theme_constant_override("separation", 5)
+		cap.add_child(cap_hb)
+
+		var arr := TextureRect.new()
+		arr.texture = UiTheme.get_kenney_icon("ff_arrow")
+		arr.custom_minimum_size = Vector2(14, 14)
+		arr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cap_hb.add_child(arr)
+
+		var act_lbl := Label.new()
+		act_lbl.text = GambitDB.get_ff_label(a_id, false)
+		UiTheme.apply_ff12_text_outline(act_lbl, 13, Color.WHITE)
+		cap_hb.add_child(act_lbl)
+
+		var eff_rtl := UiTheme.make_rich_desc("    " + GambitFormatter.format_row_effect_bbcode(t_id, c_id, a_id, 0, eff, [], idx, true), 12)
+		row_wrap.add_child(eff_rtl)
 
 	_inspector_modal.visible = true

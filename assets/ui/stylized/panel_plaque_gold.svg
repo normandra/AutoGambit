@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="72" viewBox="0 0 256 72">
+  <defs>
+    <linearGradient id="plaqueBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#222a3d" stop-opacity="0.96"/>
+      <stop offset="40%" stop-color="#141a29" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#0b0f1a" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="plaqueGold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#9e762a"/>
+      <stop offset="20%" stop-color="#f2d282"/>
+      <stop offset="50%" stop-color="#d6a545"/>
+      <stop offset="80%" stop-color="#f2d282"/>
+      <stop offset="100%" stop-color="#9e762a"/>
+    </linearGradient>
+    <linearGradient id="plaqueSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <polygon points="16,2 240,2 254,16 254,56 240,70 16,70 2,56 2,16" fill="#05070c"/>
+  <polygon points="17,4 239,4 252,17 252,55 239,68 17,68 4,55 4,17" fill="url(#plaqueBg)" stroke="url(#plaqueGold)" stroke-width="2"/>
+  <polygon points="19,8 237,8 248,19 248,53 237,64 19,64 8,53 8,19" fill="none" stroke="#9db2d6" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="14" y="6" width="228" height="18" rx="4" fill="url(#plaqueSheen)"/>
+  <!-- Left & Right gilded diamond clasps -->
+  <polygon points="10,36 15,31 20,36 15,41" fill="#ffe9a6" stroke="#664812" stroke-width="1"/>
+  <polygon points="236,36 241,31 246,36 241,41" fill="#ffe9a6" stroke="#664812" stroke-width="1"/>
+</svg>

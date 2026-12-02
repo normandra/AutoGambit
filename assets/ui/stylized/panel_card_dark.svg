@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="96" viewBox="0 0 256 96">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c2336" stop-opacity="0.96"/>
+      <stop offset="50%" stop-color="#121726" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#0c101b" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="cardRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8da2c7"/>
+      <stop offset="55%" stop-color="#3a4763"/>
+      <stop offset="100%" stop-color="#192030"/>
+    </linearGradient>
+    <linearGradient id="cardSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="254" height="94" rx="8" fill="#06080f"/>
+  <rect x="2.5" y="2.5" width="251" height="91" rx="7" fill="url(#cardBg)" stroke="url(#cardRim)" stroke-width="1.5"/>
+  <rect x="5" y="4" width="246" height="22" rx="5" fill="url(#cardSheen)"/>
+</svg>

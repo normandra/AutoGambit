@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="pfSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c8ba8"/>
+      <stop offset="50%" stop-color="#3f4a61"/>
+      <stop offset="100%" stop-color="#1e2433"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="92" height="92" rx="6" fill="none" stroke="url(#pfSteel)" stroke-width="2.5"/>
+  <rect x="5" y="5" width="86" height="86" rx="4" fill="none" stroke="#0c101a" stroke-width="1"/>
+</svg>

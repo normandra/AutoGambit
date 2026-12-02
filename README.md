@@ -8,6 +8,9 @@ A 3D tactical autobattler built in **Godot 4.7.2** (`gl_compatibility` / WebGL2)
 ## Consolidated Iteration History
 All iterations live in this single repository with annotated release tags preserving earlier milestones:
 
+- **Iteration 4 (`v4-iter4`):**
+  - **Authentic FF12 Glossy Metallic Gambit Bars:** Replaced code-like rule formatting with natural FF12 bars (`ON | Target : Condition | ▶ Action`) skinned with glossy Sapphire-Blue (support), Rose-Crimson (offense), Pewter-Slate (disabled), and Imperial Gold (swap) SVG gradients plus semicircular curved Action capsules and a pointing-glove row selector.
+  - **Stylized Fantasy Portraits & Typography:** Generated 7 matching painterly RPG Hero Portraits + atmospheric Ivalice backdrop, bundled **Cinzel** carved serif display & **Lato** outlined fonts, and sculpted bronze/indigo filigree UI frames, plaques, and gemstone buttons across every modal and HUD.
 - **Iteration 3 (`v3-iter3`):**
   - **FF12 Priority Gambit Ordering + Pythonic Rule Syntax:** Priority handles (`≡ 01`) with click-to-lift/place Move Mode & drag-and-drop reordering, per-row `ON/OFF` switches, and 2-line Pythonic `if target and condition:` / `action() # scaled effect` syntax (including in Enemy Gambit Inspector).
   - **Decluttered "Gilded Obsidian & Illuminated Script" UI:** Floating centered Title & Battle banners, slim glass Top HUD with clickable Relic counter, borderless inline RPG stat chips inside a Hero Ribbon, editorial underline tabs, and focused full-pane Chip Picker on mobile (`< 820px`).
@@ -22,3 +25,4 @@ All iterations live in this single repository with annotated release tags preser
 ## Credits
 - **3D Models & Textures:** Kenney (`Mini Dungeon`, `Graveyard Kit`, `Mini Arena`, `Blocky Characters`) — CC0 1.0 Universal (`https://kenney.nl/assets/category:3D/`).
 - **2D UI Borders, RPG Controls & Icons:** Kenney (`Fantasy UI Borders`, `UI Pack RPG Expansion`, `Game Icons`) — CC0 1.0 Universal (`https://kenney.nl/assets/category:2D/`).
+- **Fonts:** Cinzel & Lato — SIL Open Font License 1.1.

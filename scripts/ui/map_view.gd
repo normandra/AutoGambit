@@ -64,8 +64,18 @@ func _init() -> void:
 	_root_panel.clip_contents = true
 	_root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.94), Color(0.86, 0.70, 0.36, 0.40), 10, 1))
+	_root_panel.add_theme_stylebox_override("panel", UiTheme.make_ivalice_panel_style(14, 12))
 	_margin.add_child(_root_panel)
+
+	var mist_tex: Texture2D = UiTheme._load_tex(UiTheme.TEX_IVALICE_BG)
+	if mist_tex != null:
+		var mist := TextureRect.new()
+		mist.texture = mist_tex
+		mist.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mist.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		mist.modulate = Color(0.56, 0.66, 0.84, 0.34)
+		mist.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root_panel.add_child(mist)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -73,8 +83,9 @@ func _init() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_root_panel.add_child(vb)
 
-	_header_lbl = UiTheme.make_wrap_label("The Clockwork Catacombs · Floor 0 / 10", 15, UiTheme.COL_GOLD)
+	_header_lbl = UiTheme.make_wrap_label("The Clockwork Catacombs · Floor 0 / 10", 16, UiTheme.COL_GOLD)
 	_header_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.apply_display_font(_header_lbl, 17, UiTheme.COL_GOLD)
 	vb.add_child(_header_lbl)
 
 	vb.add_child(UiTheme.make_kenney_divider(Color(0.86, 0.70, 0.36, 0.38)))

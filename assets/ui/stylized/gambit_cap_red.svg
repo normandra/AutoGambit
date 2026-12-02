@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="44" viewBox="0 0 180 44">
+  <defs>
+    <linearGradient id="capBgR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7bcb6"/>
+      <stop offset="16%" stop-color="#cc6b67"/>
+      <stop offset="54%" stop-color="#8f3237"/>
+      <stop offset="88%" stop-color="#ad484e"/>
+      <stop offset="100%" stop-color="#581a20"/>
+    </linearGradient>
+    <linearGradient id="capRimR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe6e3"/>
+      <stop offset="55%" stop-color="#c97275"/>
+      <stop offset="100%" stop-color="#22080d"/>
+    </linearGradient>
+    <linearGradient id="capSheenR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.50"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <path d="M 22,2 L 172,2 Q 178,2 178,8 L 178,36 Q 178,42 172,42 L 22,42 A 20,20 0 0 1 22,2 Z" fill="#1c060a"/>
+  <path d="M 22,3 L 171,3 Q 176.5,3 176.5,8.5 L 176.5,35.5 Q 176.5,41 171,41 L 22,41 A 19,19 0 0 1 22,3 Z" fill="url(#capBgR)" stroke="url(#capRimR)" stroke-width="1.6"/>
+  <path d="M 23,4.5 L 170,4.5 Q 174,4.5 174,8.5 L 174,17 L 10,17 A 16,16 0 0 1 23,4.5 Z" fill="url(#capSheenR)"/>
+</svg>

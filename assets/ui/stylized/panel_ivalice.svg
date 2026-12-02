@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ivBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#192133" stop-opacity="0.96"/>
+      <stop offset="45%" stop-color="#101524" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#090c16" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="brassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe7a3"/>
+      <stop offset="35%" stop-color="#cfa24a"/>
+      <stop offset="70%" stop-color="#8b6622"/>
+      <stop offset="100%" stop-color="#e8c36c"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer shadow & bevel -->
+  <rect x="2" y="2" width="252" height="252" rx="12" fill="#04060b"/>
+  <!-- Deep Indigo Canvas -->
+  <rect x="6" y="6" width="244" height="244" rx="10" fill="url(#ivBg)" stroke="url(#brassRim)" stroke-width="2.5"/>
+  <!-- Inner etched hairline -->
+  <rect x="11" y="11" width="234" height="234" rx="7" fill="none" stroke="#8ea4c9" stroke-opacity="0.28" stroke-width="1"/>
+  <!-- Corner chamfered brass filigree plates -->
+  <path d="M 6,34 L 6,16 L 16,6 L 34,6 L 26,14 L 14,14 L 14,26 Z" fill="url(#brassRim)"/>
+  <path d="M 222,6 L 240,6 L 250,16 L 250,34 L 242,26 L 242,14 L 230,14 Z" fill="url(#brassRim)"/>
+  <path d="M 6,222 L 6,240 L 16,250 L 34,250 L 26,242 L 14,242 L 14,230 Z" fill="url(#brassRim)"/>
+  <path d="M 222,250 L 240,250 L 250,240 L 250,222 L 242,230 L 242,242 L 230,242 Z" fill="url(#brassRim)"/>
+  <!-- Corner diamond rivets -->
+  <polygon points="15,10 19,14 15,18 11,14" fill="#fff1bf"/>
+  <polygon points="241,10 245,14 241,18 237,14" fill="#fff1bf"/>
+  <polygon points="15,238 19,242 15,246 11,242" fill="#fff1bf"/>
+  <polygon points="241,238 245,242 241,246 237,242" fill="#fff1bf"/>
+</svg>

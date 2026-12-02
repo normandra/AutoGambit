@@ -259,7 +259,7 @@ func _refresh_shop() -> void:
 
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_CARD, border_col, 8, 2))
+			card.add_theme_stylebox_override("panel", UiTheme.make_card_skin_style(border_col, 10, 8))
 			_list_vbox.add_child(card)
 
 			var hb := BoxContainer.new()
@@ -268,13 +268,37 @@ func _refresh_shop() -> void:
 			hb.add_theme_constant_override("separation", 8)
 			card.add_child(hb)
 
-			var icon_key: String = "relic" if kind == "relic" else ("gear" if kind == "gear" else "hp")
-			var ic := TextureRect.new()
-			ic.texture = UiTheme.get_kenney_icon(icon_key)
-			ic.custom_minimum_size = Vector2(24, 24)
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			hb.add_child(ic)
+			if kind == "recruit":
+				var p_tex: Texture2D = UiTheme._load_tex(UnitDB.get_hero_portrait_path(str(item["id"])))
+				if p_tex != null:
+					var p_box := Control.new()
+					p_box.custom_minimum_size = Vector2(44, 44)
+					p_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					var p_tr := TextureRect.new()
+					p_tr.texture = p_tex
+					p_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					p_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					p_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+					p_box.add_child(p_tr)
+					var pf := UiTheme._load_tex(UiTheme.TEX_PORTRAIT_ACTIVE)
+					if pf != null:
+						var np := NinePatchRect.new()
+						np.texture = pf
+						np.patch_margin_left = 8
+						np.patch_margin_right = 8
+						np.patch_margin_top = 8
+						np.patch_margin_bottom = 8
+						np.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+						p_box.add_child(np)
+					hb.add_child(p_box)
+			else:
+				var icon_key: String = "relic" if kind == "relic" else "gear"
+				var ic := TextureRect.new()
+				ic.texture = UiTheme.get_kenney_icon(icon_key)
+				ic.custom_minimum_size = Vector2(24, 24)
+				ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				hb.add_child(ic)
 
 			var vb := VBoxContainer.new()
 			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
