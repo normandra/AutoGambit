@@ -36,6 +36,34 @@ func _run_all() -> void:
 			missing_glbs.append(p)
 	_assert(missing_glbs.is_empty(), "All %d Kenney 3D GLB models load as PackedScene (missing=%s)" % [KenneyModelLibrary.get_all_manifest_paths().size(), str(missing_glbs)])
 
+	var missing_ui: Array[String] = []
+	for p in UiTheme.get_all_ui_asset_paths():
+		var tex: Resource = load(p)
+		if not (tex is Texture2D):
+			missing_ui.append(p)
+	_assert(missing_ui.is_empty(), "All %d Kenney 2D UI textures & icons load as Texture2D (missing=%s)" % [UiTheme.get_all_ui_asset_paths().size(), str(missing_ui)])
+
+	# Verify uniform Slay-the-Spire Gambit formatting & scaling clarification tooltips
+	var sample_stats: Dictionary = {"atk": 20, "mnd": 18, "def": 6, "spd": 32, "support_mult": 0.0}
+	var fmt_ok: bool = true
+	for cat in ["target", "condition", "action"]:
+		for gid in GambitDB.get_obtainable_ids(cat):
+			var bb: String = GambitFormatter.format_chip_bbcode(gid, false, sample_stats)
+			var tip: String = GambitFormatter.format_chip_tooltip(gid, false, sample_stats)
+			if bb.is_empty() or tip.is_empty() or bb.contains("{VAL}") or bb.contains("{DET}"):
+				fmt_ok = false
+			if cat == "action":
+				var kind: String = str(GambitDB.get_chip(gid).get("kind", ""))
+				if not (kind in ["buff", "surge"]) and not bb.contains("[color="):
+					fmt_ok = false
+				if not (kind in ["buff", "surge"]) and not tip.contains("Scaling:"):
+					fmt_ok = false
+	_assert(fmt_ok, "GambitFormatter generates stat-colored BBCode and scaling tooltips for all obtainable Gambits")
+
+	# Verify clean non-generic Title screen copy
+	var sub_txt: String = main_inst.title_overlay._sub_lbl.text.to_lower()
+	_assert(not sub_txt.contains("ff12") and not sub_txt.contains("roguelike") and not sub_txt.contains("autobattler"), "Title screen subtitle contains zero generic genre buzzwords")
+
 	# 2. Verify Database Counts
 	var counts: Dictionary = GambitDB.get_counts()
 	_assert(int(counts["target"]) >= 10, "Target Gambits count (%d >= 10)" % int(counts["target"]))

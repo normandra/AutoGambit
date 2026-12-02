@@ -2,7 +2,7 @@ class_name BattleHud
 extends Control
 
 ## Battle Prep & Live Combat HUD: world-projected HP/ATB/Status bars (culled offscreen),
-## Boss/Charge telegraph banner, Enemy Gambit Inspector, speed/pause & 2-line Gambit Feed.
+## Boss/Charge telegraph banner, structured Enemy Gambit Inspector, speed/pause & Feed.
 
 signal start_fight_requested
 signal edit_gambits_requested
@@ -29,7 +29,6 @@ var _popups: Array[Dictionary] = []
 var _feed_lines: Array[String] = []
 var _speed_mult: float = 1.0
 var _paused: bool = false
-var _is_live: bool = false
 
 var _inspector_modal: ResponsiveModal
 var _inspector_vbox: VBoxContainer
@@ -68,7 +67,7 @@ func _init() -> void:
 	_top_banner.clip_contents = true
 	_top_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_top_banner.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_top_banner.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.08, 0.10, 0.15, 0.88), UiTheme.BORDER_SLATE, 8, 2))
+	_top_banner.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.08, 0.10, 0.15, 0.90), UiTheme.BORDER_SLATE, 8, 2))
 	_chrome_vbox.add_child(_top_banner)
 
 	var top_vb := VBoxContainer.new()
@@ -76,7 +75,7 @@ func _init() -> void:
 	top_vb.add_theme_constant_override("separation", 4)
 	_top_banner.add_child(top_vb)
 
-	_banner_lbl = UiTheme.make_wrap_label("Battle Prep", 13, UiTheme.COL_TEXT)
+	_banner_lbl = UiTheme.make_wrap_label("Deployment", 13, UiTheme.COL_TEXT)
 	_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top_vb.add_child(_banner_lbl)
 
@@ -100,20 +99,19 @@ func _init() -> void:
 	_charge_lbl.visible = false
 	_boss_bar_box.add_child(_charge_lbl)
 
-	# Transparent Center Spacer for 3D Arena Taps
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chrome_vbox.add_child(spacer)
 
-	# Bottom Dock (Prep Controls or Live Speed + Gambit Feed)
+	# Bottom Dock
 	_bottom_dock = PanelContainer.new()
 	_bottom_dock.name = "BattleBottomDock"
 	_bottom_dock.clip_contents = true
 	_bottom_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bottom_dock.size_flags_vertical = Control.SIZE_SHRINK_END
-	_bottom_dock.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.08, 0.10, 0.15, 0.90), UiTheme.BORDER_SLATE, 10, 2))
+	_bottom_dock.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.08, 0.10, 0.15, 0.92), UiTheme.BORDER_SLATE, 10, 2))
 	_chrome_vbox.add_child(_bottom_dock)
 
 	var dock_vb := VBoxContainer.new()
@@ -128,7 +126,9 @@ func _init() -> void:
 
 	var prep_gambit_btn := Button.new()
 	prep_gambit_btn.name = "PrepGambitsButton"
-	prep_gambit_btn.text = "Edit Gambits & Gear"
+	prep_gambit_btn.text = "Gambit Board"
+	prep_gambit_btn.icon = UiTheme.get_kenney_icon("gambit")
+	prep_gambit_btn.expand_icon = true
 	prep_gambit_btn.custom_minimum_size = Vector2(130, 40)
 	prep_gambit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.style_accent_button(prep_gambit_btn, UiTheme.COL_TARGET, Color.WHITE)
@@ -138,6 +138,8 @@ func _init() -> void:
 	var fight_btn := Button.new()
 	fight_btn.name = "FightButton"
 	fight_btn.text = "FIGHT!"
+	fight_btn.icon = UiTheme.get_kenney_icon("play")
+	fight_btn.expand_icon = true
 	fight_btn.custom_minimum_size = Vector2(130, 40)
 	fight_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.style_accent_button(fight_btn, UiTheme.COL_SUPPORT, Color(0.55, 1.0, 0.65))
@@ -157,11 +159,13 @@ func _init() -> void:
 
 	_speed_btn = Button.new()
 	_speed_btn.name = "SpeedToggleButton"
-	_speed_btn.text = "Speed: 1x"
-	_speed_btn.custom_minimum_size = Vector2(104, 34)
+	_speed_btn.text = "1x"
+	_speed_btn.icon = UiTheme.get_kenney_icon("spd")
+	_speed_btn.expand_icon = true
+	_speed_btn.custom_minimum_size = Vector2(88, 34)
 	_speed_btn.pressed.connect(func():
 		_speed_mult = 2.0 if _speed_mult < 1.5 else 1.0
-		_speed_btn.text = "Speed: %dx" % int(_speed_mult)
+		_speed_btn.text = "%dx" % int(_speed_mult)
 		speed_toggled.emit(_speed_mult)
 	)
 	live_ctrl.add_child(_speed_btn)
@@ -169,26 +173,29 @@ func _init() -> void:
 	_pause_btn = Button.new()
 	_pause_btn.name = "PauseToggleButton"
 	_pause_btn.text = "Pause"
-	_pause_btn.custom_minimum_size = Vector2(88, 34)
+	_pause_btn.icon = UiTheme.get_kenney_icon("pause")
+	_pause_btn.expand_icon = true
+	_pause_btn.custom_minimum_size = Vector2(92, 34)
 	_pause_btn.pressed.connect(func():
 		_paused = not _paused
 		_pause_btn.text = "Resume" if _paused else "Pause"
+		_pause_btn.icon = UiTheme.get_kenney_icon("play" if _paused else "pause")
 		pause_toggled.emit(_paused)
 	)
 	live_ctrl.add_child(_pause_btn)
 
-	var hint_live := UiTheme.make_wrap_label("Tap any unit to inspect Gambits", 12, UiTheme.COL_MUTED)
+	var hint_live := UiTheme.make_wrap_label("Tap any unit to inspect its Gambits", 12, UiTheme.COL_MUTED)
 	hint_live.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	live_ctrl.add_child(hint_live)
 
-	_feed_lbl = UiTheme.make_wrap_label("Live Gambit Feed: Ready...", 12, UiTheme.COL_TEXT)
+	_feed_lbl = UiTheme.make_wrap_label("Combat Log: Ready", 12, UiTheme.COL_TEXT)
 	_live_box.add_child(_feed_lbl)
 
 	_build_inspector_modal()
 
 
 func _build_inspector_modal() -> void:
-	_inspector_modal = ResponsiveModal.new("Enemy Gambit Inspector", Vector2(560, 420), true)
+	_inspector_modal = ResponsiveModal.new("Unit Gambit Inspector", Vector2(620, 480), true)
 	_inspector_modal.visible = false
 	add_child(_inspector_modal)
 
@@ -197,7 +204,7 @@ func _build_inspector_modal() -> void:
 
 	_inspector_vbox = VBoxContainer.new()
 	_inspector_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_inspector_vbox.add_theme_constant_override("separation", 6)
+	_inspector_vbox.add_theme_constant_override("separation", 8)
 	scroll.add_child(_inspector_vbox)
 
 
@@ -223,35 +230,34 @@ func _relayout() -> void:
 		return
 	var vp: Vector2 = UiTheme.get_safe_vp_size(self)
 	_prep_btns_box.vertical = vp.x < 400.0
-	# Hide non-essential feed on short landscape phones
 	if _feed_lbl != null:
 		_feed_lbl.visible = vp.y >= 520.0
 
 
 func begin_prep(encounter_title: String, units: Array[Dictionary]) -> void:
-	_is_live = false
 	_paused = false
 	_speed_mult = 1.0
-	_speed_btn.text = "Speed: 1x"
+	_speed_btn.text = "1x"
 	_pause_btn.text = "Pause"
+	_pause_btn.icon = UiTheme.get_kenney_icon("pause")
 	_prep_btns_box.visible = true
 	_live_box.visible = false
 	_boss_bar_box.visible = false
 	_charge_lbl.visible = false
-	_banner_lbl.text = "%s — Tap Hero & Tile to reposition • Tap Enemy to inspect Gambits" % encounter_title
+	_banner_lbl.text = "%s — Tap Hero & Blue Tile to move • Tap Enemy to inspect Gambits" % encounter_title
 	_feed_lines.clear()
 	_rebuild_unit_widgets(units)
 
 
 func begin_live(encounter_title: String, units: Array[Dictionary]) -> void:
-	_is_live = true
 	_paused = false
 	_pause_btn.text = "Pause"
+	_pause_btn.icon = UiTheme.get_kenney_icon("pause")
 	_prep_btns_box.visible = false
 	_live_box.visible = true
-	_banner_lbl.text = "%s — Live Gambit Combat" % encounter_title
+	_banner_lbl.text = "%s — Battle in Progress" % encounter_title
 	_feed_lines.clear()
-	_feed_lbl.text = "Combat started — Gambits evaluating top to bottom..."
+	_feed_lbl.text = "Combat started — Gambits evaluating top to bottom"
 	_rebuild_unit_widgets(units)
 
 
@@ -266,13 +272,15 @@ func _rebuild_unit_widgets(units: Array[Dictionary]) -> void:
 		var box := PanelContainer.new()
 		box.name = "Bar_" + uid
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.custom_minimum_size = Vector2(92, 34)
+		box.custom_minimum_size = Vector2(114, 36)
 		var is_player: bool = str(u.get("team", "player")) == "player"
-		box.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.06, 0.08, 0.12, 0.86), Color(0.28, 0.72, 1.0) if is_player else Color(0.95, 0.40, 0.35), 6, 1))
-		box.get_theme_stylebox("panel").content_margin_left = 4
-		box.get_theme_stylebox("panel").content_margin_right = 4
-		box.get_theme_stylebox("panel").content_margin_top = 2
-		box.get_theme_stylebox("panel").content_margin_bottom = 2
+		box.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.06, 0.08, 0.12, 0.88), Color(0.28, 0.72, 1.0) if is_player else Color(0.95, 0.40, 0.35), 6, 1))
+		var sb := box.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			sb.content_margin_left = 5
+			sb.content_margin_right = 5
+			sb.content_margin_top = 3
+			sb.content_margin_bottom = 3
 		_world_layer.add_child(box)
 
 		var vb := VBoxContainer.new()
@@ -281,14 +289,14 @@ func _rebuild_unit_widgets(units: Array[Dictionary]) -> void:
 		box.add_child(vb)
 
 		var name_lbl := Label.new()
-		name_lbl.text = str(u["name"]).left(12)
+		name_lbl.text = str(u["name"]).left(18)
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_lbl.add_theme_font_size_override("font_size", 10)
 		name_lbl.add_theme_color_override("font_color", Color.WHITE)
 		vb.add_child(name_lbl)
 
 		var hp_bar := ProgressBar.new()
-		hp_bar.custom_minimum_size = Vector2(82, 7)
+		hp_bar.custom_minimum_size = Vector2(96, 7)
 		hp_bar.show_percentage = false
 		hp_bar.max_value = maxf(1.0, float(u["max_hp"]))
 		hp_bar.value = float(u["hp"])
@@ -298,7 +306,7 @@ func _rebuild_unit_widgets(units: Array[Dictionary]) -> void:
 		vb.add_child(hp_bar)
 
 		var atb_bar := ProgressBar.new()
-		atb_bar.custom_minimum_size = Vector2(82, 4)
+		atb_bar.custom_minimum_size = Vector2(96, 4)
 		atb_bar.show_percentage = false
 		atb_bar.max_value = 100.0
 		atb_bar.value = float(u.get("atb", 0.0))
@@ -351,7 +359,6 @@ func sync_from_sim(sim: BattleSimulator, arena: BattleArena3D) -> void:
 		var spos: Vector2 = vis.get_head_screen_pos(cam)
 		var p_size: Vector2 = panel.get_combined_minimum_size()
 		var target_pos: Vector2 = Vector2(spos.x - p_size.x * 0.5, spos.y - p_size.y)
-		# Cull if projected offscreen
 		if target_pos.x < -20.0 or target_pos.x + p_size.x > vp.x + 20.0 or target_pos.y < -10.0 or target_pos.y + p_size.y > vp.y + 10.0:
 			panel.visible = false
 			continue
@@ -390,7 +397,7 @@ func sync_from_sim(sim: BattleSimulator, arena: BattleArena3D) -> void:
 	if not charging_unit.is_empty():
 		_boss_bar_box.visible = true
 		_charge_lbl.visible = true
-		_charge_lbl.text = "CHARGING: %s (%.1fs) — Interrupt with Bash or Charging Gambit!" % [str(charging_unit["name"]), float(charging_unit["charging_sec"])]
+		_charge_lbl.text = "CHARGING: %s (%.1fs) — Interrupt with Bash or Target Charging!" % [str(charging_unit["name"]), float(charging_unit["charging_sec"])]
 	else:
 		_charge_lbl.visible = false
 
@@ -468,23 +475,44 @@ func show_unit_inspector(unit_data: Dictionary) -> void:
 	for ch in _inspector_vbox.get_children():
 		ch.queue_free()
 
-	_inspector_modal.set_modal_title("%s (%s)" % [str(unit_data.get("name", "Unit")), str(unit_data.get("role", ""))])
-	_inspector_vbox.add_child(UiTheme.make_wrap_label(
-		"HP %d/%d • ATK %d • MND %d • DEF %d • SPD %d" % [
-			int(round(float(unit_data["hp"]))), int(round(float(unit_data["max_hp"]))),
-			int(unit_data["atk"]), int(unit_data["mnd"]), int(unit_data["def"]), int(unit_data["spd"])
-		], 13, UiTheme.COL_GOLD
-	))
-	_inspector_vbox.add_child(UiTheme.make_wrap_label("Active Gambit Program (Evaluated Top to Bottom):", 14, UiTheme.COL_TEXT))
-
+	_inspector_modal.set_modal_title("%s — Combat Profile" % str(unit_data.get("name", "Unit")))
 	var rows: Array = unit_data.get("resolved_rows", unit_data.get("rows", []))
+	var eff: Dictionary = {
+		"max_hp": int(round(float(unit_data.get("max_hp", 100)))),
+		"atk": int(unit_data.get("atk", 10)),
+		"mnd": int(unit_data.get("mnd", 10)),
+		"def": int(unit_data.get("def", 0)),
+		"spd": int(unit_data.get("spd", 28)),
+		"max_rows": rows.size(),
+		"support_mult": 0.0,
+	}
+	_inspector_vbox.add_child(RpgWidgets.build_character_sheet_header(unit_data, eff, [], true))
+	_inspector_vbox.add_child(UiTheme.make_wrap_label("Gambit Priority Rows (Top to Bottom):", 14, UiTheme.COL_GOLD))
+
 	for idx in range(rows.size()):
 		var r: Dictionary = rows[idx]
-		var desc: String = GambitEngine.describe_ids(str(r.get("target", "")), str(r.get("condition", "")), str(r.get("action", "")))
+		var t_id: String = str(r.get("target", ""))
+		var c_id: String = str(r.get("condition", ""))
+		var a_id: String = str(r.get("action", ""))
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.tooltip_text = GambitFormatter.format_chip_tooltip(a_id, false, eff)
 		card.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_CARD, UiTheme.BORDER_SLATE, 8, 1))
-		card.add_child(UiTheme.make_wrap_label("#%d  %s" % [idx + 1, desc], 13, UiTheme.COL_TEXT))
+		var hb := HBoxContainer.new()
+		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_theme_constant_override("separation", 6)
+		card.add_child(hb)
+
+		var num := Label.new()
+		num.text = "#%d" % (idx + 1)
+		num.add_theme_font_size_override("font_size", 14)
+		num.add_theme_color_override("font_color", UiTheme.COL_GOLD)
+		hb.add_child(num)
+
+		var bb: String = GambitFormatter.format_row_bbcode(t_id, c_id, a_id, 0, eff, [], idx)
+		var rtl := UiTheme.make_rich_desc(bb, 13)
+		rtl.tooltip_text = card.tooltip_text
+		hb.add_child(rtl)
 		_inspector_vbox.add_child(card)
 
 	_inspector_modal.visible = true

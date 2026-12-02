@@ -52,10 +52,15 @@ static func _walk_control(ctrl: Control, vp_rect: Rect2, ctx: String, out: Array
 		if gr.size.x < MIN_HIT_PX - 0.5 or gr.size.y < MIN_HIT_PX - 0.5:
 			out.append("[%s] Button too small: %s ('%s') size=%s" % [ctx, ctrl.name, str((ctrl as BaseButton).get("text")), str(gr.size)])
 
-	# 4. Label collapse guard
+	# 4. Label & RichTextLabel collapse guard
 	if ctrl is Label and not ctrl.text.is_empty():
 		if gr.size.x < 8.0 or gr.size.y < 8.0:
 			out.append("[%s] Label collapsed: %s ('%s') size=%s" % [ctx, ctrl.name, ctrl.text.left(24), str(gr.size)])
+	elif ctrl is RichTextLabel and not (ctrl as RichTextLabel).text.is_empty():
+		if gr.size.x < 12.0 or gr.size.y < 8.0:
+			out.append("[%s] RichTextLabel collapsed: %s size=%s" % [ctx, ctrl.name, str(gr.size)])
+		if cms.x > vp_rect.size.x + BOUND_EPS:
+			out.append("[%s] RichTextLabel MinWidth > VP: %s cms=%s" % [ctx, ctrl.name, str(cms)])
 
 	for ch in ctrl.get_children():
 		if ch is Control:

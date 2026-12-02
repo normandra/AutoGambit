@@ -33,14 +33,14 @@ var _cards_box: BoxContainer
 
 
 func _init() -> void:
-	super._init("Choose Your Starting Gambit Kit", Vector2(760, 440), false)
+	super._init("Choose Your Opening Kit", Vector2(760, 440), false)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 8)
 	get_body_holder().add_child(vb)
 
-	var intro := UiTheme.make_wrap_label("Pick your opening Gambit package before entering Floor 1 (rearrange anytime in Gambits):", 13, UiTheme.COL_MUTED)
+	var intro := UiTheme.make_wrap_label("Select your starting Gambit package before descending into Floor 1:", 13, UiTheme.COL_MUTED)
 	vb.add_child(intro)
 
 	var scroll := TouchScrollContainer.new()

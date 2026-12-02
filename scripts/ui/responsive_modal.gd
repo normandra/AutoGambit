@@ -16,6 +16,9 @@ var _header_box: BoxContainer
 var _title_lbl: Label
 var _close_btn: Button
 var _body_holder: MarginContainer
+var _in_layout: bool = false
+var _last_layout_vp: Vector2 = Vector2(-1.0, -1.0)
+var _last_margins := Vector4i(-1, -1, -1, -1)
 
 
 func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 560.0), p_closable: bool = true) -> void:
@@ -40,8 +43,9 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	_panel.custom_minimum_size = Vector2.ZERO
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD, 12, 2))
+	_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD.darkened(0.35), 10, 2))
 	_margin.add_child(_panel)
+	UiTheme.attach_kenney_border(_margin, UiTheme.BORDER_GOLD, true)
 
 	_root_vbox = VBoxContainer.new()
 	_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -64,7 +68,9 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 
 	_close_btn = Button.new()
 	_close_btn.text = "Close"
-	_close_btn.custom_minimum_size = Vector2(72, 34)
+	_close_btn.icon = UiTheme.get_kenney_icon("close")
+	_close_btn.expand_icon = true
+	_close_btn.custom_minimum_size = Vector2(76, 34)
 	_close_btn.visible = p_closable
 	_close_btn.pressed.connect(func():
 		visible = false
@@ -109,8 +115,9 @@ func get_header_box() -> BoxContainer:
 
 
 func _update_layout_bounds() -> void:
-	if _margin == null:
+	if _margin == null or _in_layout or not is_inside_tree():
 		return
+	_in_layout = true
 	var vp: Vector2 = UiTheme.get_safe_vp_size(self)
 	var pad: float = 8.0 if vp.x < 520.0 else min_outer_pad
 	var avail: Vector2 = Vector2(maxf(200.0, vp.x - pad * 2.0), maxf(180.0, vp.y - pad * 2.0))
@@ -118,11 +125,17 @@ func _update_layout_bounds() -> void:
 	var want_h: float = minf(avail.y, target_max_size.y)
 	var mx: int = maxi(int(pad), int(floor((vp.x - want_w) * 0.5)))
 	var my: int = maxi(int(pad), int(floor((vp.y - want_h) * 0.5)))
-	_margin.add_theme_constant_override("margin_left", mx)
-	_margin.add_theme_constant_override("margin_right", mx)
-	_margin.add_theme_constant_override("margin_top", my)
-	_margin.add_theme_constant_override("margin_bottom", my)
-	on_responsive_relayout(vp, Vector2(want_w, want_h))
+	var new_margins := Vector4i(mx, my, mx, my)
+	if new_margins != _last_margins:
+		_last_margins = new_margins
+		_margin.add_theme_constant_override("margin_left", mx)
+		_margin.add_theme_constant_override("margin_right", mx)
+		_margin.add_theme_constant_override("margin_top", my)
+		_margin.add_theme_constant_override("margin_bottom", my)
+	if vp != _last_layout_vp:
+		_last_layout_vp = vp
+		on_responsive_relayout(vp, Vector2(want_w, want_h))
+	_in_layout = false
 
 
 func on_responsive_relayout(_vp_size: Vector2, _modal_size: Vector2) -> void:

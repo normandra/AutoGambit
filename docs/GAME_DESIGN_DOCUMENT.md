@@ -1,24 +1,29 @@
-# AutoGambit — Living Game Design Document (Iteration 1)
+# AutoGambit — Living Game Design Document (Iteration 2)
 
 ## 1. High Concept & Core Loop
-**AutoGambit** is a 3D roguelike deckbuilding autobattler built in Godot 4.7.2 (`gl_compatibility` / WebGL2) with CC0 Kenney 3D assets, mobile-ready responsive UI, and a composable **FF12-style Gambit system**.
+**AutoGambit** is a 3D tactical autobattler built in Godot 4.7.2 (`gl_compatibility` / WebGL2) combining CC0 Kenney 3D & 2D RPG UI assets, structured character sheets, and composable Gambit Priority Boards.
 
-- **Strict Zero Innate Skills Rule:** Heroes and enemies have **no default auto-attacks or passive skills**. Every single strike, shot, heal, shield, buff, or interrupt comes strictly from equipped 3-slot Gambit Priority Rows (`[TARGET] + [CONDITION] -> [ACTION]`). If no row matches, the unit waits.
+- **Strict Zero Innate Skills Rule:** Heroes and enemies have **no default auto-attacks or passive skills**. Every single strike, shot, heal, shield, buff, or interrupt comes strictly from equipped 3-slot Gambit Priority Rows (`[TARGET] + [TRIGGER] -> [ACTION]`). If no row matches, the unit waits.
 - **Core Run Loop:**
-  1. **Title Diorama (`0:00`)** -> **1-of-3 Starter Gambit Kit Draft** (immediate strategic identity).
-  2. **10-Floor Branching Slay-the-Spire Map:** Choose paths through Battles, Elites, Dungeon Events, Outfitter Shops, Campfire Sanctuaries, Treasure Chests, and Floor 10 Act Boss (**The Iron Sovereign**).
-  3. **Tactical Battle Prep:** Tap/move heroes onto 3×3 formation tiles, tap enemies to inspect their exact Gambit Rows, and reprogram your squad's Priority Rows or Gear before clicking **FIGHT!**.
+  1. **Title Diorama (`0:00`)** -> **1-of-3 Opening Kit Draft** (immediate strategic identity).
+  2. **10-Floor Branching Map (`The Clockwork Catacombs`):** Choose paths through Battles, Elites, Dungeon Events, Catacomb Outfitters, Campfire Sanctuaries, Treasure Vaults, and Floor 10 Act Boss (**The Iron Sovereign**), plus Endless Act 2+.
+  3. **Tactical Deployment:** Tap/move heroes onto 3×3 formation tiles, tap enemies to open their structured Gambit Combat Profile, and adjust your squad's Gambit Board or Gear before clicking **FIGHT!**.
   4. **Real-Time ATB Combat:** Gambits evaluate top-to-bottom on full ATB (`100`). Telegraphed Boss/Elite Charges can be counter-programmed with `Charging Enemy + Target Charging -> Interrupt Bash`.
-  5. **Loot & Power Progression:** Gain Gold, Gambit Chips (`Target`, `Condition`, `Action`), Unit Gear (including `+1 Gambit Row` Logic Crystals), Party Relics, Hero Recruits, and `+` Rank Upgrades (`1.28×` multiplier). Defeating Floor 10 unlocks **Endless Act 2+**.
+  5. **Loot & Power Progression:** Gain Gold, Gambit Chips (`Target`, `Condition`, `Action`), Unit Gear (including `+1 Gambit Row` Logic Crystals & Echo Circuits), Party Relics, Hero Recruits, and `+` Rank Upgrades (`1.28×` multiplier). Defeating Floor 10 unlocks **Endless Act 2+**.
 
 ---
 
-## 2. Shipped Reality (Iteration 1)
+## 2. Shipped Reality (Iteration 2)
 
-### A. Gambit Catalog (`scripts/data/gambit_db.gd`)
+### A. Gambit Catalog & Uniform Scaling Presentation (`gambit_db.gd` + `gambit_formatter.gd`)
 - **10 Target Gambits:** `Nearest Enemy`, `Lowest HP Enemy`, `Highest Attack Enemy`, `Farthest Enemy`, `Boss or Elite`, `Afflicted Enemy`, `Charging Enemy`, `Lowest HP Ally`, `Frontline Ally`, `Self`.
 - **12 Condition Gambits:** `Always (1.00×)` plus 11 tactical triggers scaling **`1.28×`–`1.55×`**: `Target HP = 100%`, `Target HP < 50%`, `Target HP < 30%`, `Self Shield = 0`, `Self HP < 55%`, `Target Afflicted`, `Target Charging`, `Battle Start (Once)`, `Every 3rd Action`, `2+ Enemies Alive`, `All Allies > 65% HP`.
 - **19 Obtainable Action Gambits (+1 Boss Action):** `Melee Strike`, `Quick Shot`, `Mend`, `Iron Brace`, `Heavy Cleave`, `Venom Dart`, `Ember Bolt`, `Armor Sunder`, `Executioner Edge`, `Piercing Snipe`, `Interrupt Bash`, `Chain Lightning`, `Vampiric Slash`, `Affliction Detonate`, `Aegis Ward`, `Radiant Heal`, `Frost Nova`, `Battle Cry`, `Arcane Surge`, and Boss `Sovereign Slam`.
+- **Uniform Slay-the-Spire Grammar & Stat Color Coding:** Every chip uses consistent mechanical phrasing (`Deal {VAL} damage.`, `Restore {VAL} HP.`, `Gain {VAL} Shield.`), dynamically computes unit-scaled values colored by scaling stat (`ATK` coral-red, `MND` cyan-blue, `Heal` emerald, `Shield` ice-blue), and exposes full formula & cap nuances via hover tooltips and tap-to-inspect `[?]` popups.
+
+### B. Visuals, Lighting & Kenney 2D RPG UI
+- **3D Studio Lighting (`battle_arena_3d.gd` + `unit_visual_3d.gd`):** ACES tonemapping (`tonemap_white = 4.5`), `ProceduralSkyMaterial` cool hemisphere IBL, tight `22m` `SHADOW_ORTHOGONAL` `2048×2048` PCF13 soft key shadows, cool rear rim light, attenuated warm lantern light pools, matte stone roughness tuning (`>= 0.86`), and soft radial foot contact shadows under every miniature.
+- **Kenney 2D UI Assets (`assets/kenney/ui/`):** Official Kenney `Fantasy UI Borders`, `UI Pack RPG Expansion`, and `Game Icons` powering ornate modal frames, beveled RPG buttons, HUD resource badges, and structured Character Sheet stat tiles (`ATK`, `MND`, `DEF`, `SPD`, `ROWS` + Gear sockets).
 
 ### B. Roster, Items & Encounters
 - **7 Playable Heroes:** Sir Aldric (Vanguard), Lyra (Ranger-Cleric), Kael (Berserker), Vex (Alchemist), Sera (Paladin), Orin (Arcanist), Nyx (Assassin).

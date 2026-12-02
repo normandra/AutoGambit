@@ -74,7 +74,7 @@ func _init() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_root_panel.add_child(vb)
 
-	_header_lbl = UiTheme.make_wrap_label("Dungeon Map — Choose Next Encounter (Floor 1 -> Floor 10 Boss)", 15, UiTheme.COL_GOLD)
+	_header_lbl = UiTheme.make_wrap_label("The Clockwork Catacombs — Floor 0 / 10", 15, UiTheme.COL_GOLD)
 	vb.add_child(_header_lbl)
 
 	_scroll = TouchScrollContainer.new()
@@ -93,12 +93,14 @@ func _init() -> void:
 	_footer_bar.add_theme_constant_override("separation", 8)
 	vb.add_child(_footer_bar)
 
-	_legend_lbl = UiTheme.make_wrap_label("Highlighted nodes are reachable next. Customize your Gambits anytime before fighting!", 12, UiTheme.COL_MUTED)
+	_legend_lbl = UiTheme.make_wrap_label("Select a highlighted chamber to advance. Open the Gambit Board anytime before combat.", 12, UiTheme.COL_MUTED)
 	_footer_bar.add_child(_legend_lbl)
 
 	_gambits_btn = Button.new()
 	_gambits_btn.name = "MapGambitsButton"
-	_gambits_btn.text = "Program Gambits"
+	_gambits_btn.text = "Gambit Board"
+	_gambits_btn.icon = UiTheme.get_kenney_icon("gambit")
+	_gambits_btn.expand_icon = true
 	_gambits_btn.custom_minimum_size = Vector2(142, 36)
 	UiTheme.style_accent_button(_gambits_btn, UiTheme.COL_TARGET, Color.WHITE)
 	_gambits_btn.pressed.connect(func(): edit_gambits_requested.emit())
@@ -127,7 +129,7 @@ func render_map(run_state: RunState) -> void:
 	if run_state == null:
 		return
 	var act_text: String = "Act %d — " % run_state.act_number if run_state.act_number > 1 else ""
-	_header_lbl.text = "%sDungeon Map — Floor %d / %d (Climb to Floor 10 Boss)" % [act_text, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
+	_header_lbl.text = "%sThe Clockwork Catacombs — Floor %d / %d" % [act_text, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
 	_canvas.rebuild(run_state)
 	_relayout()
 

@@ -14,7 +14,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.00,
 		"icon": "res://assets/ui/icons/target_nearest.svg",
-		"desc": "Targets the closest living enemy frontliner. Reliable default targeting (+0% power).",
+		"desc": "Target: Nearest living enemy. (+0% Power)",
 	},
 	"t_lowest_hp_enemy": {
 		"id": "t_lowest_hp_enemy",
@@ -25,7 +25,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.10,
 		"icon": "res://assets/ui/icons/target_low_hp.svg",
-		"desc": "Focuses the enemy with the least remaining Health (+10% action power).",
+		"desc": "Target: Enemy with lowest HP. (+10% Power)",
 	},
 	"t_highest_atk_enemy": {
 		"id": "t_highest_atk_enemy",
@@ -36,7 +36,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.12,
 		"icon": "res://assets/ui/icons/target_high_atk.svg",
-		"desc": "Prioritizes the enemy with the highest Attack stat (+12% action power).",
+		"desc": "Target: Enemy with highest ATK or MND. (+12% Power)",
 	},
 	"t_farthest_enemy": {
 		"id": "t_farthest_enemy",
@@ -47,7 +47,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.18,
 		"icon": "res://assets/ui/icons/target_farthest.svg",
-		"desc": "Targets the enemy farthest back in formation (+18% snipe power).",
+		"desc": "Target: Farthest living enemy. (+18% Power)",
 	},
 	"t_boss_elite": {
 		"id": "t_boss_elite",
@@ -58,7 +58,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.22,
 		"icon": "res://assets/ui/icons/target_boss.svg",
-		"desc": "Targets a living Boss or Elite enemy if present (+22% action power).",
+		"desc": "Target: Boss or Elite enemy if present. (+22% Power)",
 	},
 	"t_status_enemy": {
 		"id": "t_status_enemy",
@@ -69,7 +69,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.18,
 		"icon": "res://assets/ui/icons/target_status.svg",
-		"desc": "Targets an enemy currently suffering Poison, Burn, Vulnerable, or Chill (+18% action power).",
+		"desc": "Target: Enemy with Poison, Burn, Vulnerable, or Chill. (+18% Power)",
 	},
 	"t_charging_enemy": {
 		"id": "t_charging_enemy",
@@ -80,7 +80,7 @@ const TARGETS: Dictionary = {
 		"team": "enemy",
 		"power_mult": 1.25,
 		"icon": "res://assets/ui/icons/target_charging.svg",
-		"desc": "Targets an enemy winding up a telegraphed Charge attack (+25% action power).",
+		"desc": "Target: Enemy currently Charging. (+25% Power)",
 	},
 	"t_lowest_hp_ally": {
 		"id": "t_lowest_hp_ally",
@@ -91,7 +91,7 @@ const TARGETS: Dictionary = {
 		"team": "ally",
 		"power_mult": 1.10,
 		"icon": "res://assets/ui/icons/target_ally.svg",
-		"desc": "Targets the ally with the lowest Health percentage (+10% heal/shield power).",
+		"desc": "Target: Ally with lowest HP percentage. (+10% Power)",
 	},
 	"t_frontline_ally": {
 		"id": "t_frontline_ally",
@@ -102,7 +102,7 @@ const TARGETS: Dictionary = {
 		"team": "ally",
 		"power_mult": 1.12,
 		"icon": "res://assets/ui/icons/target_ally.svg",
-		"desc": "Targets your forwardmost living ally in formation (+12% shield/buff power).",
+		"desc": "Target: Frontmost living ally. (+12% Power)",
 	},
 	"t_self": {
 		"id": "t_self",
@@ -113,7 +113,7 @@ const TARGETS: Dictionary = {
 		"team": "self",
 		"power_mult": 1.05,
 		"icon": "res://assets/ui/icons/target_self.svg",
-		"desc": "Targets the unit executing this Gambit (+5% self-effect power).",
+		"desc": "Target: Self. (+5% Power)",
 	},
 }
 
@@ -126,7 +126,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.00,
 		"icon": "res://assets/ui/icons/cond_always.svg",
-		"desc": "Triggers whenever a valid target exists (1.00x base power — best as bottom fallback).",
+		"desc": "Trigger: Always. (1.00x Power)",
 	},
 	"c_target_hp_full": {
 		"id": "c_target_hp_full",
@@ -136,7 +136,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.35,
 		"icon": "res://assets/ui/icons/cond_hp_full.svg",
-		"desc": "Triggers only when the selected target is at 98%+ Health (1.35x opening burst).",
+		"desc": "Trigger: Target HP >= 98%. (1.35x Power)",
 	},
 	"c_target_hp_below_50": {
 		"id": "c_target_hp_below_50",
@@ -146,7 +146,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.30,
 		"icon": "res://assets/ui/icons/cond_hp_low.svg",
-		"desc": "Triggers when the target is below 50% Health (1.30x finisher or rescue power).",
+		"desc": "Trigger: Target HP < 50%. (1.30x Power)",
 	},
 	"c_target_hp_below_30": {
 		"id": "c_target_hp_below_30",
@@ -156,7 +156,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.55,
 		"icon": "res://assets/ui/icons/cond_hp_low.svg",
-		"desc": "Triggers when the target is critically below 30% Health (1.55x clutch power).",
+		"desc": "Trigger: Target HP < 30%. (1.55x Power)",
 	},
 	"c_self_no_shield": {
 		"id": "c_self_no_shield",
@@ -166,7 +166,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.35,
 		"icon": "res://assets/ui/icons/cond_shield.svg",
-		"desc": "Triggers when this unit currently has zero Shield (1.35x action power).",
+		"desc": "Trigger: Self Shield = 0. (1.35x Power)",
 	},
 	"c_self_hp_below_55": {
 		"id": "c_self_hp_below_55",
@@ -176,7 +176,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.40,
 		"icon": "res://assets/ui/icons/cond_hp_low.svg",
-		"desc": "Triggers when this unit is below 55% Health (1.40x emergency power).",
+		"desc": "Trigger: Self HP < 55%. (1.40x Power)",
 	},
 	"c_target_has_status": {
 		"id": "c_target_has_status",
@@ -186,7 +186,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.45,
 		"icon": "res://assets/ui/icons/cond_status.svg",
-		"desc": "Triggers when the target has Poison, Burn, Vulnerable, or Chill (1.45x combo power).",
+		"desc": "Trigger: Target has Poison, Burn, Vulnerable, or Chill. (1.45x Power)",
 	},
 	"c_target_charging": {
 		"id": "c_target_charging",
@@ -196,7 +196,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.50,
 		"icon": "res://assets/ui/icons/cond_charge.svg",
-		"desc": "Triggers while the target is winding up a telegraphed attack; interrupts Charge on hit (1.50x power).",
+		"desc": "Trigger: Target is Charging. Interrupts Target on hit. (1.50x Power)",
 	},
 	"c_battle_start": {
 		"id": "c_battle_start",
@@ -206,7 +206,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.35,
 		"icon": "res://assets/ui/icons/cond_start.svg",
-		"desc": "Triggers once on this unit's first action in battle and grants +35% opening ATB speed (1.35x power).",
+		"desc": "Trigger: First action in battle only. +32% opening ATB. (1.35x Power)",
 	},
 	"c_every_3rd": {
 		"id": "c_every_3rd",
@@ -216,7 +216,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.45,
 		"icon": "res://assets/ui/icons/cond_cadence.svg",
-		"desc": "Triggers on this unit's 3rd, 6th, 9th... turn in battle (1.45x cadence power).",
+		"desc": "Trigger: Every 3rd action by Self. (1.45x Power)",
 	},
 	"c_enemies_gte_2": {
 		"id": "c_enemies_gte_2",
@@ -226,7 +226,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "common",
 		"power_mult": 1.28,
 		"icon": "res://assets/ui/icons/cond_crowd.svg",
-		"desc": "Triggers whenever at least 2 enemies remain standing (1.28x crowd power).",
+		"desc": "Trigger: 2 or more enemies alive. (1.28x Power)",
 	},
 	"c_allies_healthy": {
 		"id": "c_allies_healthy",
@@ -236,7 +236,7 @@ const CONDITIONS: Dictionary = {
 		"rarity": "rare",
 		"power_mult": 1.28,
 		"icon": "res://assets/ui/icons/cond_hp_full.svg",
-		"desc": "Triggers while every living ally is above 65% Health (1.28x safe-offense power).",
+		"desc": "Trigger: All living allies > 65% HP. (1.28x Power)",
 	},
 }
 
@@ -257,7 +257,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.95, 0.42, 0.35),
 		"icon": "res://assets/ui/icons/act_sword.svg",
 		"player_obtainable": true,
-		"desc": "Clean melee blow dealing 1.05x Attack damage. Zero cooldown.",
+		"desc": "Deal {VAL} damage.",
 	},
 	"a_quick_shot": {
 		"id": "a_quick_shot",
@@ -275,7 +275,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.98, 0.78, 0.30),
 		"icon": "res://assets/ui/icons/act_bow.svg",
 		"player_obtainable": true,
-		"desc": "Rapid ranged bolt dealing 0.88x Attack damage and recovering +20% ATB faster.",
+		"desc": "Deal {VAL} damage. Gain +20% ATB.",
 	},
 	"a_mend": {
 		"id": "a_mend",
@@ -293,7 +293,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.35, 0.90, 0.50),
 		"icon": "res://assets/ui/icons/act_heal.svg",
 		"player_obtainable": true,
-		"desc": "Restores Health to the target ally equal to 1.20x Mind.",
+		"desc": "Restore {VAL} HP.",
 	},
 	"a_brace": {
 		"id": "a_brace",
@@ -312,7 +312,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.32, 0.78, 0.98),
 		"icon": "res://assets/ui/icons/act_shield.svg",
 		"player_obtainable": true,
-		"desc": "Grants Shield equal to 1.25x Mind (+Defense) and Taunts enemies for 5s when cast on Self.",
+		"desc": "Gain {VAL} Shield. Apply Taunt to Self for 5s if targeting Self.",
 	},
 	"a_heavy_cleave": {
 		"id": "a_heavy_cleave",
@@ -331,7 +331,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.56, 0.24),
 		"icon": "res://assets/ui/icons/act_cleave.svg",
 		"player_obtainable": true,
-		"desc": "Wide arc strike hitting the target and 1 nearby enemy for 0.92x Attack damage. 1-turn cooldown.",
+		"desc": "Deal {VAL} damage to target and 1 adjacent enemy.",
 	},
 	"a_venom_dart": {
 		"id": "a_venom_dart",
@@ -351,7 +351,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.55, 0.94, 0.25),
 		"icon": "res://assets/ui/icons/act_venom.svg",
 		"player_obtainable": true,
-		"desc": "Deals 0.72x Attack damage and inflicts 3 Poison stacks (damage every 2.0s).",
+		"desc": "Deal {VAL} damage. Apply 3 Poison.",
 	},
 	"a_firebolt": {
 		"id": "a_firebolt",
@@ -371,7 +371,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.48, 0.16),
 		"icon": "res://assets/ui/icons/act_fire.svg",
 		"player_obtainable": true,
-		"desc": "Launches fire dealing 0.85x Mind damage and inflicts 3 Burn stacks (ticks every 1.5s).",
+		"desc": "Deal {VAL} damage. Apply 3 Burn.",
 	},
 	"a_sunder": {
 		"id": "a_sunder",
@@ -391,7 +391,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.95, 0.82, 0.30),
 		"icon": "res://assets/ui/icons/act_sunder.svg",
 		"player_obtainable": true,
-		"desc": "Deals 0.95x Attack damage and applies Vulnerable (+35% damage taken for 5.5s). 1-turn cooldown.",
+		"desc": "Deal {VAL} damage. Apply Vulnerable for 5.5s.",
 	},
 	"a_execute": {
 		"id": "a_execute",
@@ -410,7 +410,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.95, 0.22, 0.35),
 		"icon": "res://assets/ui/icons/act_execute.svg",
 		"player_obtainable": true,
-		"desc": "Deals 1.10x Attack damage plus up to +85% bonus damage vs missing target Health. 1-turn cooldown.",
+		"desc": "Deal {VAL} damage. Deals up to +85% damage based on missing HP.",
 	},
 	"a_snipe": {
 		"id": "a_snipe",
@@ -429,7 +429,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.45, 0.85, 1.0),
 		"icon": "res://assets/ui/icons/act_bow.svg",
 		"player_obtainable": true,
-		"desc": "Precise long-range shot dealing 1.48x Attack damage and ignoring enemy Taunt. 1-turn cooldown.",
+		"desc": "Deal {VAL} damage, ignoring Taunt.",
 	},
 	"a_interrupt_bash": {
 		"id": "a_interrupt_bash",
@@ -449,7 +449,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.85, 0.28),
 		"icon": "res://assets/ui/icons/act_bash.svg",
 		"player_obtainable": true,
-		"desc": "Deals 1.00x Attack damage, pushes target ATB back 45%, and cancels Charging attacks. 1-turn cooldown.",
+		"desc": "Deal {VAL} damage. Reduce Target ATB by 45%. Interrupts Charging.",
 	},
 	"a_chain_lightning": {
 		"id": "a_chain_lightning",
@@ -468,7 +468,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.42, 0.88, 1.0),
 		"icon": "res://assets/ui/icons/act_lightning.svg",
 		"player_obtainable": true,
-		"desc": "Arcing bolt striking up to 3 enemies for 0.96x Mind damage. 2-turn cooldown.",
+		"desc": "Deal {VAL} damage to up to 3 enemies.",
 	},
 	"a_vampiric_slash": {
 		"id": "a_vampiric_slash",
@@ -487,7 +487,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.84, 0.30, 0.92),
 		"icon": "res://assets/ui/icons/act_drain.svg",
 		"player_obtainable": true,
-		"desc": "Deals 1.08x Attack damage and drains 45% as Health (capped per hit for balance). 1-turn cooldown.",
+		"desc": "Deal {VAL} damage. Restore 45% of damage dealt as HP.",
 	},
 	"a_detonate": {
 		"id": "a_detonate",
@@ -506,7 +506,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.50, 0.25),
 		"icon": "res://assets/ui/icons/act_detonate.svg",
 		"player_obtainable": true,
-		"desc": "Deals 0.70x Mind damage and detonates all Poison & Burn stacks for 7.5 burst damage each. 1-turn cooldown.",
+		"desc": "Deal {VAL} damage. Consume Poison and Burn for {DET} damage per stack.",
 	},
 	"a_aegis_ward": {
 		"id": "a_aegis_ward",
@@ -525,7 +525,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.36, 0.84, 1.0),
 		"icon": "res://assets/ui/icons/act_shield.svg",
 		"player_obtainable": true,
-		"desc": "Grants heavy Shield equal to 1.75x Mind (+Defense) and Taunts if cast on Self. 1-turn cooldown.",
+		"desc": "Gain {VAL} Shield. Apply Taunt to Self for 5s if targeting Self.",
 	},
 	"a_radiant_heal": {
 		"id": "a_radiant_heal",
@@ -544,7 +544,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.45, 0.96, 0.58),
 		"icon": "res://assets/ui/icons/act_heal.svg",
 		"player_obtainable": true,
-		"desc": "Restores 1.68x Mind Health and cleanses 1 Poison, Burn, Vulnerable, or Chill. 1-turn cooldown.",
+		"desc": "Restore {VAL} HP. Cleanse 1 debuff.",
 	},
 	"a_frost_nova": {
 		"id": "a_frost_nova",
@@ -565,7 +565,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.55, 0.94, 1.0),
 		"icon": "res://assets/ui/icons/act_frost.svg",
 		"player_obtainable": true,
-		"desc": "Strikes up to 2 enemies for 0.84x Mind damage and inflicts Chill (-30% speed for 5.0s). 2-turn cooldown.",
+		"desc": "Deal {VAL} damage to up to 2 enemies. Apply Chill for 5s.",
 	},
 	"a_battle_cry": {
 		"id": "a_battle_cry",
@@ -585,7 +585,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.82, 0.30),
 		"icon": "res://assets/ui/icons/act_cry.svg",
 		"player_obtainable": true,
-		"desc": "Grants Might (+30% damage) and Haste (+30% speed) for 5.5s to target ally and Self. 2-turn cooldown.",
+		"desc": "Apply Might and Haste for 5.5s to Target and Self.",
 	},
 	"a_arcane_surge": {
 		"id": "a_arcane_surge",
@@ -605,7 +605,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(0.45, 0.82, 1.0),
 		"icon": "res://assets/ui/icons/act_surge.svg",
 		"player_obtainable": true,
-		"desc": "Accelerates target ally's ATB by +45% and grants Might (+30% damage) for 5.5s. 2-turn cooldown.",
+		"desc": "Grant +45% ATB and Might for 5.5s to Target.",
 	},
 	"a_sovereign_slam": {
 		"id": "a_sovereign_slam",
@@ -625,7 +625,7 @@ const ACTIONS: Dictionary = {
 		"color": Color(1.0, 0.25, 0.25),
 		"icon": "res://assets/ui/icons/act_execute.svg",
 		"player_obtainable": false,
-		"desc": "Boss heavy 2.2s telegraphed strike hitting up to 3 heroes unless interrupted!",
+		"desc": "Charge 2.2s. Deal {VAL} damage to up to 3 enemies.",
 	},
 }
 

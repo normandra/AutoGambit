@@ -1,26 +1,31 @@
 class_name ShopModal
 extends ResponsiveModal
 
-## Dungeon Outfitter Shop: Buy Gambits, Gear, Relics, Recruits, plus Salvage Tab for Gold refunds.
+## Outfitter Shop: Buy structured Gambit Cards, Gear, Relics, Recruits + Salvage Tab.
 
 signal shop_closed
 signal purchase_made
 
 var _run_state: RunState = null
-var _tab: String = "buy"  # "buy" or "salvage"
+var _tab: String = "buy"
 var _stock: Array[Dictionary] = []
 
-var _gold_lbl: Label
+var _gold_holder: HBoxContainer
 var _top_hb: BoxContainer
 var _buy_tab_btn: Button
 var _salvage_tab_btn: Button
 var _scroll: TouchScrollContainer
 var _list_vbox: VBoxContainer
 var _leave_btn: Button
+var _inspect_modal: ResponsiveModal
+var _inspect_rtl: RichTextLabel
+var _last_narrow_mode: bool = false
+var _has_mode: bool = false
+var _in_refresh: bool = false
 
 
 func _init() -> void:
-	super._init("Dungeon Outfitter", Vector2(820, 580), false)
+	super._init("Catacomb Outfitter", Vector2(840, 590), false)
 	var root_vb := VBoxContainer.new()
 	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -32,8 +37,9 @@ func _init() -> void:
 	_top_hb.add_theme_constant_override("separation", 8)
 	root_vb.add_child(_top_hb)
 
-	_gold_lbl = UiTheme.make_wrap_label("Gold: 0G", 15, UiTheme.COL_GOLD)
-	_top_hb.add_child(_gold_lbl)
+	_gold_holder = HBoxContainer.new()
+	_gold_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_top_hb.add_child(_gold_holder)
 
 	var tabs_hb := HBoxContainer.new()
 	tabs_hb.add_theme_constant_override("separation", 6)
@@ -42,7 +48,9 @@ func _init() -> void:
 	_buy_tab_btn = Button.new()
 	_buy_tab_btn.name = "ShopBuyTab"
 	_buy_tab_btn.text = "Buy Stock"
-	_buy_tab_btn.custom_minimum_size = Vector2(100, 34)
+	_buy_tab_btn.icon = UiTheme.get_kenney_icon("shop")
+	_buy_tab_btn.expand_icon = true
+	_buy_tab_btn.custom_minimum_size = Vector2(106, 34)
 	_buy_tab_btn.pressed.connect(func():
 		_tab = "buy"
 		_refresh_shop()
@@ -69,8 +77,8 @@ func _init() -> void:
 
 	_leave_btn = Button.new()
 	_leave_btn.name = "LeaveShopButton"
-	_leave_btn.text = "Leave Shop & Return to Map"
-	_leave_btn.custom_minimum_size = Vector2(180, 38)
+	_leave_btn.text = "Leave Outfitter"
+	_leave_btn.custom_minimum_size = Vector2(160, 38)
 	UiTheme.style_accent_button(_leave_btn, Color(0.24, 0.30, 0.42))
 	_leave_btn.pressed.connect(func():
 		visible = false
@@ -95,7 +103,10 @@ func set_shop_tab(tab_name: String) -> void:
 func on_responsive_relayout(vp_size: Vector2, _modal_size: Vector2) -> void:
 	if _top_hb != null:
 		_top_hb.vertical = vp_size.x < 500.0
-	if visible and _run_state != null:
+	var narrow: bool = vp_size.x < 520.0
+	if visible and _run_state != null and (not _has_mode or narrow != _last_narrow_mode):
+		_has_mode = true
+		_last_narrow_mode = narrow
 		_refresh_shop()
 
 
@@ -109,7 +120,6 @@ func _generate_stock() -> void:
 		return
 	var rng: RandomNumberGenerator = _run_state.rng
 
-	# 4 Gambit chips across categories
 	for cat in ["target", "condition", "action", "action"]:
 		var pool: Array[String] = GambitDB.get_obtainable_ids(cat)
 		var gid: String = pool[rng.randi() % pool.size()]
@@ -125,7 +135,6 @@ func _generate_stock() -> void:
 			"sold": false,
 		})
 
-	# 2 Gear items
 	var gear_pool: Array[String] = ItemDB.get_all_gear_ids()
 	for _i in range(2):
 		var gid: String = gear_pool[rng.randi() % gear_pool.size()]
@@ -139,7 +148,6 @@ func _generate_stock() -> void:
 			"sold": false,
 		})
 
-	# 1 Party Relic not yet owned
 	var avail_relics: Array[String] = []
 	for rid in ItemDB.get_all_relic_ids():
 		if not _run_state.has_relic(rid):
@@ -156,7 +164,6 @@ func _generate_stock() -> void:
 			"sold": false,
 		})
 
-	# 1 Hero recruit if party < MAX_PARTY_SIZE
 	if _run_state.party.size() < BalanceConfig.MAX_PARTY_SIZE:
 		var owned: Array[String] = []
 		for u in _run_state.party:
@@ -169,7 +176,7 @@ func _generate_stock() -> void:
 				"kind": "recruit",
 				"id": hid,
 				"name": "Recruit: %s (%s)" % [str(h["name"]), str(h["role"])],
-				"desc": "%s Joins with 3 starter Gambits!" % str(h["bio"]),
+				"desc": "%s Joins with 3 starter Gambits." % str(h["bio"]),
 				"price": BalanceConfig.SHOP_RECRUIT_PRICE,
 				"sold": false,
 			})
@@ -203,14 +210,22 @@ func buy_stock_index(idx: int) -> bool:
 
 
 func _refresh_shop() -> void:
-	if _run_state == null:
+	if _run_state == null or _in_refresh:
 		return
-	_gold_lbl.text = "Available Gold: %dG" % _run_state.gold
+	_in_refresh = true
+	for ch in _gold_holder.get_children():
+		ch.queue_free()
+	_gold_holder.add_child(RpgWidgets.build_hud_resource_badge("gold", "%d Gold" % _run_state.gold, UiTheme.COL_GOLD, "Available Gold"))
+
 	UiTheme.style_accent_button(_buy_tab_btn, UiTheme.COL_SUPPORT if _tab == "buy" else Color(0.20, 0.24, 0.34))
 	UiTheme.style_accent_button(_salvage_tab_btn, UiTheme.COL_COND if _tab == "salvage" else Color(0.20, 0.24, 0.34))
 
 	for ch in _list_vbox.get_children():
 		ch.queue_free()
+
+	var ref_stats: Dictionary = {}
+	if not _run_state.party.is_empty():
+		ref_stats = _run_state.get_effective_stats(_run_state.party[0])
 
 	var narrow: bool = UiTheme.get_safe_vp_size(self).x < 520.0
 	if _tab == "buy":
@@ -220,6 +235,27 @@ func _refresh_shop() -> void:
 			var price: int = int(item["price"])
 			var kind: String = str(item["kind"])
 			var border_col: Color = UiTheme.COL_RELIC if kind == "relic" else (UiTheme.COL_SUPPORT if kind == "recruit" else (UiTheme.COL_GOLD if kind == "gear" else UiTheme.category_color(str(item.get("category", "")))))
+
+			var buy_btn := Button.new()
+			buy_btn.name = "BuyStock_%d" % i
+			buy_btn.text = "Sold" if is_sold else "%dG" % price
+			buy_btn.disabled = is_sold or _run_state.gold < price
+			buy_btn.custom_minimum_size = Vector2(88, 36)
+			UiTheme.style_accent_button(buy_btn, border_col)
+			var cap_i: int = i
+			buy_btn.pressed.connect(func():
+				if not _scroll.was_recent_drag():
+					buy_stock_index(cap_i)
+			)
+
+			if kind == "gambit":
+				var cap_gid: String = str(item["id"])
+				_list_vbox.add_child(RpgWidgets.build_gambit_card(
+					cap_gid, false, ref_stats, buy_btn, "",
+					func(): _show_inspect(cap_gid, false, ref_stats),
+					narrow
+				))
+				continue
 
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -232,55 +268,35 @@ func _refresh_shop() -> void:
 			hb.add_theme_constant_override("separation", 8)
 			card.add_child(hb)
 
+			var icon_key: String = "relic" if kind == "relic" else ("gear" if kind == "gear" else "hp")
+			var ic := TextureRect.new()
+			ic.texture = UiTheme.get_kenney_icon(icon_key)
+			ic.custom_minimum_size = Vector2(24, 24)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(ic)
+
 			var vb := VBoxContainer.new()
 			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			vb.add_child(UiTheme.make_wrap_label("[%s] %s" % [kind.to_upper(), str(item["name"])], 14, UiTheme.COL_GOLD))
 			vb.add_child(UiTheme.make_wrap_label(str(item["desc"]), 12, UiTheme.COL_TEXT))
 			hb.add_child(vb)
-
-			var buy_btn := Button.new()
-			buy_btn.name = "BuyStock_%d" % i
-			buy_btn.text = "Sold" if is_sold else "Buy %dG" % price
-			buy_btn.disabled = is_sold or _run_state.gold < price
-			buy_btn.custom_minimum_size = Vector2(96, 36)
-			UiTheme.style_accent_button(buy_btn, border_col)
-			var cap_i: int = i
-			buy_btn.pressed.connect(func():
-				if not _scroll.was_recent_drag():
-					buy_stock_index(cap_i)
-			)
 			hb.add_child(buy_btn)
 	else:
-		_list_vbox.add_child(UiTheme.make_wrap_label("Salvage spare Gambit chips for Gold (equipped chips show owner before selling):", 13, UiTheme.COL_MUTED))
+		_list_vbox.add_child(UiTheme.make_wrap_label("Salvage spare Gambit chips for Gold:", 13, UiTheme.COL_MUTED))
 		for chip in _run_state.gambit_bag:
 			var inst_id: int = int(chip["inst_id"])
 			var gid: String = str(chip["gambit_id"])
+			var upg: bool = bool(chip["upgraded"])
 			var def: Dictionary = GambitDB.get_chip(gid)
-			var refund: int = BalanceConfig.get_salvage_value(str(def.get("rarity", "common")), bool(chip["upgraded"]))
+			var refund: int = BalanceConfig.get_salvage_value(str(def.get("rarity", "common")), upg)
 			var owner: Dictionary = _run_state.find_chip_owner(inst_id)
-
-			var card := PanelContainer.new()
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_DARK, UiTheme.BORDER_SLATE, 8, 1))
-			_list_vbox.add_child(card)
-
-			var hb := BoxContainer.new()
-			hb.vertical = narrow
-			hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			hb.add_theme_constant_override("separation", 8)
-			card.add_child(hb)
-
-			var tag: String = "Equipped (%s)" % str(owner["unit_name"]) if not owner.is_empty() else "In Bag"
-			var vb := VBoxContainer.new()
-			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			vb.add_child(UiTheme.make_wrap_label("%s [%s]" % [GambitDB.format_chip_label(gid, bool(chip["upgraded"])), tag], 13, UiTheme.COL_TEXT))
-			vb.add_child(UiTheme.make_wrap_label(str(def.get("desc", "")), 12, UiTheme.COL_MUTED))
-			hb.add_child(vb)
+			var tag: String = "On %s" % str(owner["unit_name"]) if not owner.is_empty() else "In Bag"
 
 			var sell_btn := Button.new()
 			sell_btn.name = "Salvage_%d" % inst_id
-			sell_btn.text = "Sell +%dG" % refund
-			sell_btn.custom_minimum_size = Vector2(102, 34)
+			sell_btn.text = "+%dG" % refund
+			sell_btn.custom_minimum_size = Vector2(88, 34)
 			UiTheme.style_accent_button(sell_btn, UiTheme.COL_COND)
 			var cap_inst: int = inst_id
 			sell_btn.pressed.connect(func():
@@ -289,4 +305,27 @@ func _refresh_shop() -> void:
 					purchase_made.emit()
 					_refresh_shop()
 			)
-			hb.add_child(sell_btn)
+			var cap_gid2: String = gid
+			var cap_upg2: bool = upg
+			_list_vbox.add_child(RpgWidgets.build_gambit_card(
+				gid, upg, ref_stats, sell_btn, tag,
+				func(): _show_inspect(cap_gid2, cap_upg2, ref_stats),
+				narrow
+			))
+	_in_refresh = false
+
+
+func _show_inspect(gid: String, upg: bool, stats: Dictionary) -> void:
+	if _inspect_modal == null:
+		_inspect_modal = RpgWidgets.create_inspect_modal(self)
+		var sc := TouchScrollContainer.new()
+		_inspect_modal.get_body_holder().add_child(sc)
+		_inspect_rtl = UiTheme.make_rich_desc("", 14)
+		sc.add_child(_inspect_rtl)
+	_inspect_modal.set_modal_title(GambitDB.format_chip_label(gid, upg) + " — Details")
+	_inspect_rtl.text = "%s\n\n[color=%s]%s[/color]" % [
+		GambitFormatter.format_chip_bbcode(gid, upg, stats),
+		GambitFormatter.HEX_MUTED,
+		GambitFormatter.format_chip_tooltip(gid, upg, stats)
+	]
+	_inspect_modal.visible = true

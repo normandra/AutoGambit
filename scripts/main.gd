@@ -178,16 +178,28 @@ func _on_viewport_resized() -> void:
 	var vp := get_viewport()
 	if vp == null:
 		return
-	var sz: Vector2 = vp.get_visible_rect().size
-	if arena != null:
-		arena.update_camera_for_viewport(sz)
 	# Never mutate root content_scale_factor when running inside an embedded SubViewport test harness
 	if get_viewport() == get_tree().root:
 		var tree_root := get_tree().root
-		if sz.x < 500.0 and sz.y > sz.x:
-			tree_root.content_scale_factor = 1.0
+		var win_sz: Vector2i = DisplayServer.window_get_size()
+		if win_sz.x <= 10 or win_sz.y <= 10:
+			win_sz = tree_root.size
+		var dpr: float = maxf(1.0, float(DisplayServer.screen_get_scale()))
+		var css_w: float = float(win_sz.x) / dpr
+		var css_h: float = float(win_sz.y) / dpr
+		if css_w < 640.0 and css_h > css_w:
+			var target_scale: float = clampf(1280.0 / maxf(440.0, css_w * 1.15), 1.5, 2.75)
+			if absf(tree_root.content_scale_factor - target_scale) > 0.05:
+				tree_root.content_scale_factor = target_scale
+		elif css_h < 520.0 and css_w > css_h:
+			if absf(tree_root.content_scale_factor - 1.35) > 0.05:
+				tree_root.content_scale_factor = 1.35
 		else:
-			tree_root.content_scale_factor = 1.0
+			if absf(tree_root.content_scale_factor - 1.0) > 0.05:
+				tree_root.content_scale_factor = 1.0
+	var sz: Vector2 = vp.get_visible_rect().size
+	if arena != null:
+		arena.update_camera_for_viewport(sz)
 	_sync_offsets()
 
 

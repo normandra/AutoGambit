@@ -15,6 +15,8 @@ var _body_holder: Node3D
 var _ring_mesh: MeshInstance3D
 var _charge_ring: MeshInstance3D
 var _shield_bubble: MeshInstance3D
+var _contact_shadow: MeshInstance3D
+static var _contact_shadow_tex: Texture2D = null
 var _anim_player: AnimationPlayer = null
 var _meshes: Array[MeshInstance3D] = []
 var _flash_mat: StandardMaterial3D
@@ -45,10 +47,12 @@ func setup(unit_data: Dictionary, world_pos: Vector3) -> void:
 	_anim_player = built["anim_player"]
 	for m in built["meshes"]:
 		_meshes.append(m)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_model_pivot.add_child(_body_holder)
 
 	_attach_hand_props(str(unit_data.get("weapon_key", "")), str(unit_data.get("shield_key", "")), scale_val)
 	_build_rings(scale_val, bool(unit_data.get("is_boss", false)), bool(unit_data.get("is_elite", false)))
+	_build_contact_shadow(scale_val)
 
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.albedo_color = Color(1.0, 0.92, 0.88)
@@ -90,6 +94,7 @@ func _build_rings(scale_val: float, is_boss: bool, is_elite: bool) -> void:
 	_ring_mesh = MeshInstance3D.new()
 	_ring_mesh.mesh = torus
 	_ring_mesh.material_override = ring_mat
+	_ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring_mesh.position = Vector3(0.0, 0.03, 0.0)
 	add_child(_ring_mesh)
 
@@ -108,6 +113,7 @@ func _build_rings(scale_val: float, is_boss: bool, is_elite: bool) -> void:
 	_charge_ring = MeshInstance3D.new()
 	_charge_ring.mesh = charge_torus
 	_charge_ring.material_override = c_mat
+	_charge_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_charge_ring.position = Vector3(0.0, 0.06, 0.0)
 	_charge_ring.visible = false
 	add_child(_charge_ring)
@@ -128,9 +134,40 @@ func _build_rings(scale_val: float, is_boss: bool, is_elite: bool) -> void:
 	_shield_bubble = MeshInstance3D.new()
 	_shield_bubble.mesh = dome
 	_shield_bubble.material_override = s_mat
+	_shield_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shield_bubble.position = Vector3(0.0, 0.66 * scale_val, 0.0)
 	_shield_bubble.visible = false
 	add_child(_shield_bubble)
+
+
+func _build_contact_shadow(scale_val: float) -> void:
+	if _contact_shadow_tex == null:
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(0.02, 0.03, 0.05, 0.62), Color(0.02, 0.03, 0.05, 0.0)])
+		grad.offsets = PackedFloat32Array([0.0, 1.0])
+		var gtex := GradientTexture2D.new()
+		gtex.gradient = grad
+		gtex.width = 64
+		gtex.height = 64
+		gtex.fill = GradientTexture2D.FILL_RADIAL
+		gtex.fill_from = Vector2(0.5, 0.5)
+		gtex.fill_to = Vector2(0.95, 0.5)
+		_contact_shadow_tex = gtex
+
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(1.08 * scale_val, 1.08 * scale_val)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = _contact_shadow_tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.no_depth_test = false
+
+	_contact_shadow = MeshInstance3D.new()
+	_contact_shadow.mesh = disc
+	_contact_shadow.material_override = mat
+	_contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_contact_shadow.position = Vector3(0.0, 0.014, 0.0)
+	add_child(_contact_shadow)
 
 
 func _process(delta: float) -> void:

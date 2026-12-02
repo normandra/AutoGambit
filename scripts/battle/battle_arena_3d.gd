@@ -16,6 +16,7 @@ const GRID_ORIGIN_Z: float = -1.45
 var camera: Camera3D
 var _environment: WorldEnvironment
 var _sun_light: DirectionalLight3D
+var _rim_light: DirectionalLight3D
 var _torch_lights: Array[OmniLight3D] = []
 var _units_root: Node3D
 var _vfx_root: Node3D
@@ -42,31 +43,69 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_flicker_t += delta * 5.2
+	_flicker_t += delta * 4.4
 	for i in range(_torch_lights.size()):
 		var light: OmniLight3D = _torch_lights[i]
 		if is_instance_valid(light):
-			light.light_energy = 1.85 + 0.30 * sin(_flicker_t + float(i) * 1.7)
+			light.light_energy = 0.82 + 0.08 * sin(_flicker_t + float(i) * 1.9)
 
 
 func _setup_lighting_and_camera() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.22, 0.29, 0.43)
+	sky_mat.sky_horizon_color = Color(0.14, 0.17, 0.25)
+	sky_mat.ground_bottom_color = Color(0.08, 0.10, 0.14)
+	sky_mat.ground_horizon_color = Color(0.13, 0.16, 0.23)
+	sky_mat.sky_curve = 0.25
+
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.085, 0.10, 0.145)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.60, 0.72)
-	env.ambient_light_energy = 0.72
+	env.background_color = Color(0.075, 0.09, 0.13)
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.72
+	env.ambient_light_energy = 0.48
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 4.5
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.085, 0.105, 0.155)
+	env.fog_depth_begin = 14.5
+	env.fog_depth_end = 30.0
+	env.fog_density = 0.45
 
 	_environment = WorldEnvironment.new()
 	_environment.environment = env
 	add_child(_environment)
 
+	# Warm Key Light with tight orthogonal 2048x2048 tabletop shadow frustum
 	_sun_light = DirectionalLight3D.new()
-	_sun_light.light_color = Color(1.0, 0.94, 0.84)
-	_sun_light.light_energy = 1.35
+	_sun_light.light_color = Color(1.0, 0.90, 0.76)
+	_sun_light.light_energy = 0.88
 	_sun_light.shadow_enabled = true
-	_sun_light.rotation_degrees = Vector3(-48.0, 28.0, 0.0)
+	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun_light.directional_shadow_max_distance = 22.0
+	_sun_light.shadow_bias = 0.015
+	_sun_light.shadow_normal_bias = 0.9
+	_sun_light.shadow_blur = 2.2
+	_sun_light.shadow_opacity = 0.76
+	_sun_light.rotation_degrees = Vector3(-44.0, 34.0, 0.0)
 	add_child(_sun_light)
+
+	# Cool Rear Rim Light carving silhouettes against dungeon masonry
+	_rim_light = DirectionalLight3D.new()
+	_rim_light.light_color = Color(0.46, 0.68, 1.0)
+	_rim_light.light_energy = 0.42
+	_rim_light.shadow_enabled = false
+	_rim_light.rotation_degrees = Vector3(-24.0, -145.0, 0.0)
+	add_child(_rim_light)
 
 	camera = Camera3D.new()
 	camera.current = true
@@ -145,16 +184,35 @@ func _build_kenney_dungeon_stage() -> void:
 		node.rotation.y = float(p["rot"])
 		stage.add_child(node)
 
-	# Warm torch OmniLights (non-shadow for mobile WebGL2 speed)
-	for lx in [-3.8, 3.8]:
+	_tune_stage_materials(stage)
+
+	# Localized warm lantern & candelabra light pools (short range, quadratic attenuation)
+	for pos in [Vector3(-4.2, 1.45, -2.95), Vector3(4.2, 1.45, -2.95), Vector3(0.0, 1.25, -2.95)]:
 		var torch := OmniLight3D.new()
-		torch.light_color = Color(1.0, 0.68, 0.34)
-		torch.light_energy = 1.9
-		torch.omni_range = 8.0
+		torch.light_color = Color(1.0, 0.62, 0.24)
+		torch.light_energy = 0.82
+		torch.omni_range = 4.6
+		torch.omni_attenuation = 2.0
 		torch.shadow_enabled = false
-		torch.position = Vector3(lx, 2.3, -2.6)
+		torch.position = pos
 		stage.add_child(torch)
 		_torch_lights.append(torch)
+
+
+func _tune_stage_materials(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if mi.mesh != null:
+			for s_idx in range(mi.mesh.get_surface_count()):
+				var mat := mi.get_active_material(s_idx)
+				if mat is StandardMaterial3D:
+					var dup := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.roughness = maxf(dup.roughness, 0.86)
+					dup.metallic_specular = minf(dup.metallic_specular, 0.22)
+					mi.set_surface_override_material(s_idx, dup)
+	for ch in node.get_children():
+		_tune_stage_materials(ch)
 
 
 func _build_formation_pads() -> void:
@@ -175,6 +233,7 @@ func _build_formation_pads() -> void:
 			p_mat.albedo_color = Color(0.22, 0.56, 0.88, 0.28)
 			p_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			p_pad.material_override = p_mat
+			p_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_tiles_root.add_child(p_pad)
 			_player_pad_meshes[p_pos] = p_pad
 
@@ -185,6 +244,7 @@ func _build_formation_pads() -> void:
 			e_mat.albedo_color = Color(0.86, 0.28, 0.28, 0.20)
 			e_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			e_pad.material_override = e_mat
+			e_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_tiles_root.add_child(e_pad)
 
 
