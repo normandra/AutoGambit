@@ -14,6 +14,12 @@ const HEX_POISON := "#8ef25e"
 const HEX_BURN := "#ff9447"
 const HEX_KEYWORD := "#ffd166"
 const HEX_MUTED := "#b4bfd4"
+const HEX_KW := "#c792ea"
+const HEX_TARGET := "#7fdbff"
+const HEX_COND := "#ffcb6b"
+const HEX_ACT_ATK := "#ff757f"
+const HEX_ACT_SUP := "#67e89b"
+const HEX_COMMENT := "#8b96ad"
 
 const DEFAULT_REF_STATS: Dictionary = {"atk": 18, "mnd": 18, "def": 6, "spd": 30, "support_mult": 0.0}
 
@@ -227,6 +233,72 @@ static func format_row_bbcode(t_id: String, c_id: String, a_id: String, upgraded
 		HEX_MND, str(t_def.get("short", "?")),
 		HEX_MULT, str(c_def.get("short", "?")),
 		act_bb
+	]
+
+
+static func format_row_effect_comment_bbcode(
+	t_id: String,
+	c_id: String,
+	a_id: String,
+	upgraded_slots: int,
+	unit_stats: Dictionary,
+	relics: Array[String] = [],
+	row_idx: int = 0,
+	enabled: bool = true
+) -> String:
+	if not enabled:
+		return "[color=#7a8499]# disabled (toggled OFF)[/color]"
+	if t_id == "" or c_id == "" or a_id == "":
+		return "[color=#7a8499]# assign target, trigger, and action[/color]"
+	var t_def: Dictionary = GambitDB.get_chip(t_id)
+	var c_def: Dictionary = GambitDB.get_chip(c_id)
+	var a_def: Dictionary = GambitDB.get_chip(a_id)
+	if not GambitEngine.is_scope_compatible(t_def, a_def):
+		return "[color=%s]# TypeError: %s cannot target %s[/color]" % [
+			HEX_ACT_ATK,
+			GambitDB.get_py_token(a_id, false),
+			GambitDB.get_py_token(t_id, false),
+		]
+
+	var mult: float = float(t_def.get("power_mult", 1.0)) * float(c_def.get("power_mult", 1.0))
+	if upgraded_slots > 0:
+		mult *= pow(BalanceConfig.UPGRADE_POWER_MULT, float(upgraded_slots))
+	if row_idx == 0 and relics.has("relic_tactician_compass"):
+		mult *= (1.0 + float(ItemDB.get_relic("relic_tactician_compass").get("first_row_mult", 0.22)))
+	if c_id != "c_always" and relics.has("relic_synergy_prism"):
+		mult *= (1.0 + float(ItemDB.get_relic("relic_synergy_prism").get("non_always_mult", 0.20)))
+
+	var act_bb: String = format_chip_bbcode(a_id, false, unit_stats, mult)
+	return "[color=%s]# [/color]%s" % [HEX_COMMENT, act_bb]
+
+
+static func format_pythonic_row_bbcode(
+	row_idx: int,
+	t_id: String,
+	c_id: String,
+	a_id: String,
+	upgraded_slots: int,
+	unit_stats: Dictionary,
+	relics: Array[String] = [],
+	enabled: bool = true
+) -> String:
+	var kw: String = "if" if row_idx == 0 else "elif"
+	var t_tok: String = GambitDB.get_py_token(t_id, false) if t_id != "" else "None"
+	var c_tok: String = GambitDB.get_py_token(c_id, false) if c_id != "" else "False"
+	var a_tok: String = GambitDB.get_py_token(a_id, false) if a_id != "" else "pass"
+	var a_def: Dictionary = GambitDB.get_chip(a_id)
+	var kind: String = str(a_def.get("kind", ""))
+	var act_hex: String = HEX_ACT_SUP if kind in ["heal", "shield", "buff", "surge"] else HEX_ACT_ATK
+	var comment: String = format_row_effect_comment_bbcode(t_id, c_id, a_id, upgraded_slots, unit_stats, relics, row_idx, enabled)
+	if not enabled:
+		return "[color=#7a8499]# %s %s and %s:\n#     %s[/color]  %s" % [kw, t_tok, c_tok, a_tok, comment]
+	return "[color=%s]%s[/color] [color=%s]%s[/color] [color=%s]and[/color] [color=%s]%s[/color]:\n    [color=%s][b]%s[/b][/color]  %s" % [
+		HEX_KW, kw,
+		HEX_TARGET, t_tok,
+		HEX_KW,
+		HEX_COND, c_tok,
+		act_hex, a_tok,
+		comment
 	]
 
 

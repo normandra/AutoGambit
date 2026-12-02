@@ -163,7 +163,7 @@ func recruit_unit(hero_id: String, free: bool = true) -> Dictionary:
 		var t_id: int = add_gambit_chip(str(r_data["target"]), false)
 		var c_id: int = add_gambit_chip(str(r_data["condition"]), false)
 		var a_id: int = add_gambit_chip(str(r_data["action"]), false)
-		unit["gambit_rows"].append({"target": t_id, "condition": c_id, "action": a_id})
+		unit["gambit_rows"].append({"target": t_id, "condition": c_id, "action": a_id, "enabled": true})
 
 	party.append(unit)
 	sync_unit_rows(unit)
@@ -210,9 +210,12 @@ func sync_unit_rows(unit: Dictionary) -> void:
 	var target_rows: int = get_effective_max_rows(unit)
 	var rows: Array = unit.get("gambit_rows", [])
 	while rows.size() < target_rows:
-		rows.append({"target": 0, "condition": 0, "action": 0})
+		rows.append({"target": 0, "condition": 0, "action": 0, "enabled": true})
 	while rows.size() > target_rows:
 		rows.pop_back()
+	for r in rows:
+		if not r.has("enabled"):
+			r["enabled"] = true
 
 
 func sync_all_party_rows() -> void:
@@ -297,6 +300,32 @@ func reorder_gambit_row(unit_uid: String, row_idx: int, delta: int) -> bool:
 	var tmp: Dictionary = rows[row_idx]
 	rows[row_idx] = rows[target_idx]
 	rows[target_idx] = tmp
+	return true
+
+
+func move_gambit_row(unit_uid: String, from_idx: int, to_idx: int) -> bool:
+	var unit: Dictionary = get_unit_by_uid(unit_uid)
+	if unit.is_empty():
+		return false
+	var rows: Array = unit.get("gambit_rows", [])
+	if from_idx < 0 or from_idx >= rows.size() or to_idx < 0 or to_idx >= rows.size():
+		return false
+	if from_idx == to_idx:
+		return true
+	var moving: Dictionary = rows[from_idx]
+	rows.remove_at(from_idx)
+	rows.insert(to_idx, moving)
+	return true
+
+
+func toggle_gambit_row_enabled(unit_uid: String, row_idx: int) -> bool:
+	var unit: Dictionary = get_unit_by_uid(unit_uid)
+	if unit.is_empty():
+		return false
+	var rows: Array = unit.get("gambit_rows", [])
+	if row_idx < 0 or row_idx >= rows.size():
+		return false
+	rows[row_idx]["enabled"] = not bool(rows[row_idx].get("enabled", true))
 	return true
 
 

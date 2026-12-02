@@ -1,7 +1,7 @@
 class_name MapView
 extends Control
 
-## Slay-the-Spire 10-Floor Branching DAG Map Screen.
+## Gilded Obsidian 10-Floor Branching DAG Cartography Screen.
 
 signal node_selected(node_id: String)
 signal edit_gambits_requested
@@ -42,9 +42,7 @@ var _root_panel: PanelContainer
 var _header_lbl: Label
 var _scroll: TouchScrollContainer
 var _canvas: _DagCanvas
-var _footer_bar: BoxContainer
 var _legend_lbl: Label
-var _gambits_btn: Button
 var _run_state: RunState = null
 
 
@@ -57,7 +55,7 @@ func _init() -> void:
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_margin.add_theme_constant_override("margin_left", 10)
 	_margin.add_theme_constant_override("margin_right", 10)
-	_margin.add_theme_constant_override("margin_top", 72)
+	_margin.add_theme_constant_override("margin_top", 64)
 	_margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(_margin)
 
@@ -65,7 +63,7 @@ func _init() -> void:
 	_root_panel.clip_contents = true
 	_root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_root_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.09, 0.11, 0.16, 0.94), UiTheme.BORDER_SLATE, 12, 2))
+	_root_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.94), Color(0.86, 0.70, 0.36, 0.40), 10, 1))
 	_margin.add_child(_root_panel)
 
 	var vb := VBoxContainer.new()
@@ -74,8 +72,11 @@ func _init() -> void:
 	vb.add_theme_constant_override("separation", 6)
 	_root_panel.add_child(vb)
 
-	_header_lbl = UiTheme.make_wrap_label("The Clockwork Catacombs — Floor 0 / 10", 15, UiTheme.COL_GOLD)
+	_header_lbl = UiTheme.make_wrap_label("The Clockwork Catacombs · Floor 0 / 10", 15, UiTheme.COL_GOLD)
+	_header_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_header_lbl)
+
+	vb.add_child(UiTheme.make_kenney_divider(Color(0.86, 0.70, 0.36, 0.38)))
 
 	_scroll = TouchScrollContainer.new()
 	vb.add_child(_scroll)
@@ -88,23 +89,9 @@ func _init() -> void:
 	)
 	_scroll.add_child(_canvas)
 
-	_footer_bar = BoxContainer.new()
-	_footer_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_footer_bar.add_theme_constant_override("separation", 8)
-	vb.add_child(_footer_bar)
-
-	_legend_lbl = UiTheme.make_wrap_label("Select a highlighted chamber to advance. Open the Gambit Board anytime before combat.", 12, UiTheme.COL_MUTED)
-	_footer_bar.add_child(_legend_lbl)
-
-	_gambits_btn = Button.new()
-	_gambits_btn.name = "MapGambitsButton"
-	_gambits_btn.text = "Gambit Board"
-	_gambits_btn.icon = UiTheme.get_kenney_icon("gambit")
-	_gambits_btn.expand_icon = true
-	_gambits_btn.custom_minimum_size = Vector2(142, 36)
-	UiTheme.style_accent_button(_gambits_btn, UiTheme.COL_TARGET, Color.WHITE)
-	_gambits_btn.pressed.connect(func(): edit_gambits_requested.emit())
-	_footer_bar.add_child(_gambits_btn)
+	_legend_lbl = UiTheme.make_wrap_label("Select a lit chamber to advance", 11, UiTheme.COL_MUTED)
+	_legend_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_legend_lbl)
 
 
 func _ready() -> void:
@@ -121,24 +108,21 @@ func _notification(what: int) -> void:
 
 func set_top_offset(px: float) -> void:
 	if _margin != null:
-		_margin.add_theme_constant_override("margin_top", maxi(56, int(ceil(px)) + 8))
+		_margin.add_theme_constant_override("margin_top", maxi(52, int(ceil(px)) + 6))
 
 
 func render_map(run_state: RunState) -> void:
 	_run_state = run_state
 	if run_state == null:
 		return
-	var act_text: String = "Act %d — " % run_state.act_number if run_state.act_number > 1 else ""
-	_header_lbl.text = "%sThe Clockwork Catacombs — Floor %d / %d" % [act_text, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
+	var act_text: String = "Act %d · " % run_state.act_number if run_state.act_number > 1 else ""
+	_header_lbl.text = "%sThe Clockwork Catacombs · Floor %d / %d" % [act_text, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
 	_canvas.rebuild(run_state)
 	_relayout()
 
 
 func _relayout() -> void:
-	if _footer_bar == null:
-		return
 	var vp: Vector2 = UiTheme.get_safe_vp_size(self)
-	_footer_bar.vertical = vp.x < 520.0
 	if _canvas != null and _scroll != null:
 		var avail_w: float = _scroll.size.x - 14.0
 		if avail_w < 200.0:
@@ -149,8 +133,8 @@ func _relayout() -> void:
 class _DagCanvas extends Control:
 	signal node_pressed(node_id: String)
 
-	const ROW_STEP_Y: float = 84.0
-	const PAD_Y: float = 42.0
+	const ROW_STEP_Y: float = 82.0
+	const PAD_Y: float = 38.0
 
 	var _node_buttons: Dictionary = {}
 	var _node_centers: Dictionary = {}
@@ -189,17 +173,17 @@ class _DagCanvas extends Control:
 				if tex_path != "" and ResourceLoader.exists(tex_path):
 					btn.icon = load(tex_path)
 					btn.expand_icon = true
-				btn.custom_minimum_size = Vector2(64, 38)
+				btn.custom_minimum_size = Vector2(64, 36)
 				btn.disabled = not is_avail
 
 				var base_col: Color = NODE_COLORS.get(n_type, Color.SLATE_GRAY)
 				if is_avail:
 					UiTheme.style_accent_button(btn, base_col, UiTheme.BORDER_GOLD)
 				elif is_cleared or is_current:
-					UiTheme.style_accent_button(btn, Color(0.18, 0.34, 0.24), Color(0.45, 0.85, 0.55))
+					UiTheme.style_accent_button(btn, Color(0.16, 0.30, 0.22), Color(0.45, 0.85, 0.55))
 					btn.text = "✓ " + btn.text
 				else:
-					UiTheme.style_accent_button(btn, base_col.darkened(0.55), Color(0.28, 0.32, 0.40))
+					UiTheme.style_accent_button(btn, base_col.darkened(0.65), Color(0.24, 0.28, 0.36, 0.7))
 
 				var cap_id: String = nid
 				btn.pressed.connect(func(): node_pressed.emit(cap_id))
@@ -217,7 +201,7 @@ class _DagCanvas extends Control:
 			return
 		var w: float = maxf(240.0, avail_w)
 		var btn_w: float = clampf(floor((w - 20.0) / 4.25), 64.0, 118.0)
-		var btn_h: float = 40.0
+		var btn_h: float = 36.0
 		_node_centers.clear()
 
 		var total_floors: int = _run_ref.map_floors.size() if _run_ref != null else 10
@@ -226,7 +210,6 @@ class _DagCanvas extends Control:
 			var btn: Button = info["btn"]
 			var lane: float = float(info["lane"])
 			var fl_num: int = int(info["floor"])
-			# Floor 1 at bottom, Floor 10 Boss at top (classic Slay-the-Spire climb)
 			var inv_row: int = total_floors - fl_num
 			var cx: float = lerpf(btn_w * 0.5 + 4.0, w - btn_w * 0.5 - 4.0, lane)
 			var cy: float = PAD_Y * 0.65 + float(inv_row) * ROW_STEP_Y + btn_h * 0.5
@@ -246,6 +229,6 @@ class _DagCanvas extends Control:
 			var pa: Vector2 = _node_centers[a_id]
 			var pb: Vector2 = _node_centers[b_id]
 			var active_edge: bool = bool(e[2]) and bool(e[3])
-			var col: Color = UiTheme.COL_GOLD if active_edge else Color(0.40, 0.46, 0.58, 0.55)
-			var width: float = 4.0 if active_edge else 2.2
+			var col: Color = UiTheme.COL_GOLD if active_edge else Color(0.32, 0.38, 0.48, 0.48)
+			var width: float = 3.2 if active_edge else 1.8
 			draw_line(pa, pb, col, width, true)

@@ -1,8 +1,7 @@
 class_name TopHudBar
 extends MarginContainer
 
-## Adaptive 1-row (desktop) / 2-row (narrow phone) persistent Top Run HUD
-## using framed Kenney Resource Badges with icons & hover tooltips.
+## Slim Obsidian Glass Top Run HUD with inline icon metrics & clickable Relic counter.
 
 signal open_gambits_requested
 signal toggle_audio_requested
@@ -14,7 +13,7 @@ var _action_row: HBoxContainer
 var _floor_lbl: Label
 var _gold_lbl: Label
 var _hp_lbl: Label
-var _relic_lbl: Label
+var _relics_btn: Button
 var _gambits_btn: Button
 var _mute_btn: Button
 var _relic_modal: ResponsiveModal
@@ -37,7 +36,12 @@ func _init() -> void:
 	_panel.name = "TopHudPanel"
 	_panel.clip_contents = true
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(Color(0.085, 0.105, 0.155, 0.94), UiTheme.BORDER_SLATE, 10, 2))
+	var hud_sb := UiTheme.make_panel_style(Color(0.055, 0.066, 0.098, 0.90), Color(0.86, 0.70, 0.36, 0.45), 8, 1)
+	hud_sb.content_margin_left = 10
+	hud_sb.content_margin_right = 10
+	hud_sb.content_margin_top = 5
+	hud_sb.content_margin_bottom = 5
+	_panel.add_theme_stylebox_override("panel", hud_sb)
 	add_child(_panel)
 
 	_outer_box = BoxContainer.new()
@@ -47,8 +51,9 @@ func _init() -> void:
 
 	_info_flow = HFlowContainer.new()
 	_info_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_info_flow.add_theme_constant_override("h_separation", 6)
-	_info_flow.add_theme_constant_override("v_separation", 4)
+	_info_flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_info_flow.add_theme_constant_override("h_separation", 8)
+	_info_flow.add_theme_constant_override("v_separation", 2)
 	_outer_box.add_child(_info_flow)
 
 	var b_floor := RpgWidgets.build_hud_resource_badge("floor", "Floor 0/10", UiTheme.COL_TEXT, "Current Catacomb Floor")
@@ -63,30 +68,28 @@ func _init() -> void:
 	_hp_lbl = b_hp.get_node("HBox/ValLabel") as Label
 	_info_flow.add_child(b_hp)
 
-	var b_relic := RpgWidgets.build_hud_resource_badge("relic", "0", Color(0.76, 0.62, 1.0), "Active Party Relics")
-	_relic_lbl = b_relic.get_node("HBox/ValLabel") as Label
-	_info_flow.add_child(b_relic)
+	_relics_btn = Button.new()
+	_relics_btn.name = "RelicsInfoButton"
+	_relics_btn.text = "0"
+	_relics_btn.tooltip_text = "Collected Party Relics (click to inspect)"
+	_relics_btn.icon = UiTheme.get_kenney_icon("relic")
+	_relics_btn.expand_icon = true
+	_relics_btn.custom_minimum_size = Vector2(54, 28)
+	UiTheme.style_accent_button(_relics_btn, Color(0.16, 0.14, 0.25), UiTheme.COL_RELIC)
+	_relics_btn.pressed.connect(_open_relics_modal)
+	_info_flow.add_child(_relics_btn)
 
 	_action_row = HBoxContainer.new()
 	_action_row.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_action_row.add_theme_constant_override("separation", 6)
 	_outer_box.add_child(_action_row)
 
-	var relics_btn := Button.new()
-	relics_btn.name = "RelicsInfoButton"
-	relics_btn.text = "Relics"
-	relics_btn.icon = UiTheme.get_kenney_icon("relic")
-	relics_btn.expand_icon = true
-	relics_btn.custom_minimum_size = Vector2(78, 32)
-	relics_btn.pressed.connect(_open_relics_modal)
-	_action_row.add_child(relics_btn)
-
 	_gambits_btn = Button.new()
 	_gambits_btn.name = "TopGambitsButton"
 	_gambits_btn.text = "Gambit Board"
 	_gambits_btn.icon = UiTheme.get_kenney_icon("gambit")
 	_gambits_btn.expand_icon = true
-	_gambits_btn.custom_minimum_size = Vector2(124, 32)
+	_gambits_btn.custom_minimum_size = Vector2(114, 30)
 	UiTheme.style_accent_button(_gambits_btn, UiTheme.COL_TARGET, Color.WHITE)
 	_gambits_btn.pressed.connect(func(): open_gambits_requested.emit())
 	_action_row.add_child(_gambits_btn)
@@ -96,7 +99,8 @@ func _init() -> void:
 	_mute_btn.text = "SFX"
 	_mute_btn.icon = UiTheme.get_kenney_icon("audio_on")
 	_mute_btn.expand_icon = true
-	_mute_btn.custom_minimum_size = Vector2(72, 32)
+	_mute_btn.custom_minimum_size = Vector2(64, 30)
+	UiTheme.style_accent_button(_mute_btn, Color(0.13, 0.15, 0.22), UiTheme.BORDER_SLATE)
 	_mute_btn.pressed.connect(func(): toggle_audio_requested.emit())
 	_action_row.add_child(_mute_btn)
 
@@ -128,10 +132,10 @@ func refresh(run_state: RunState, allow_gambits_edit: bool, is_muted: bool) -> v
 		total_hp += int(u["hp"])
 		total_max += int(eff["max_hp"])
 
-	_floor_lbl.text = "%sF%d/%d" % [act_tag, run_state.floor_index, MapGenerator.TOTAL_FLOORS] if narrow else "%sFloor %d / %d" % [act_tag, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
+	_floor_lbl.text = "%sF%d/%d" % [act_tag, run_state.floor_index, MapGenerator.TOTAL_FLOORS] if narrow else "%sFloor %d/%d" % [act_tag, run_state.floor_index, MapGenerator.TOTAL_FLOORS]
 	_gold_lbl.text = "%dG" % run_state.gold
 	_hp_lbl.text = "%d/%d" % [total_hp, total_max]
-	_relic_lbl.text = "%d" % run_state.relic_ids.size()
+	_relics_btn.text = "%d" % run_state.relic_ids.size()
 
 	_gambits_btn.disabled = not allow_gambits_edit
 	_gambits_btn.text = "Gambits" if narrow else "Gambit Board"
@@ -149,7 +153,7 @@ func _relayout() -> void:
 		return
 	_in_relayout = true
 	var vp: Vector2 = UiTheme.get_safe_vp_size(self)
-	var narrow: bool = vp.x < 760.0
+	var narrow: bool = vp.x < 660.0
 	if not _has_relayout or narrow != _last_narrow:
 		_has_relayout = true
 		_last_narrow = narrow
@@ -181,21 +185,21 @@ func _open_relics_modal() -> void:
 			var r: Dictionary = ItemDB.get_relic(rid)
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_CARD, UiTheme.COL_RELIC, 8, 2))
+			card.add_theme_stylebox_override("panel", UiTheme.make_left_accent_card_style(UiTheme.COL_RELIC, UiTheme.BG_CARD, 8))
 			var hb := HBoxContainer.new()
 			hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			hb.add_theme_constant_override("separation", 8)
 			card.add_child(hb)
 			var ic := TextureRect.new()
 			ic.texture = UiTheme.get_kenney_icon("relic")
-			ic.custom_minimum_size = Vector2(22, 22)
+			ic.custom_minimum_size = Vector2(20, 20)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			hb.add_child(ic)
 			var vb := VBoxContainer.new()
 			vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			vb.add_child(UiTheme.make_wrap_label(str(r.get("name", rid)), 15, UiTheme.COL_GOLD))
-			vb.add_child(UiTheme.make_wrap_label(str(r.get("desc", "")), 13, UiTheme.COL_TEXT))
+			vb.add_child(UiTheme.make_wrap_label(str(r.get("name", rid)), 14, UiTheme.COL_GOLD))
+			vb.add_child(UiTheme.make_wrap_label(str(r.get("desc", "")), 12, UiTheme.COL_TEXT))
 			hb.add_child(vb)
 			_relic_list_box.add_child(card)
 	_relic_modal.visible = true
@@ -203,5 +207,5 @@ func _open_relics_modal() -> void:
 
 func get_bar_height() -> float:
 	if _panel != null:
-		return _panel.get_rect().size.y + 12.0
-	return 54.0
+		return _panel.get_rect().size.y + 10.0
+	return 48.0

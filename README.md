@@ -8,6 +8,9 @@ A 3D tactical autobattler built in **Godot 4.7.2** (`gl_compatibility` / WebGL2)
 ## Consolidated Iteration History
 All iterations live in this single repository with annotated release tags preserving earlier milestones:
 
+- **Iteration 3 (`v3-iter3`):**
+  - **FF12 Priority Gambit Ordering + Pythonic Rule Syntax:** Priority handles (`≡ 01`) with click-to-lift/place Move Mode & drag-and-drop reordering, per-row `ON/OFF` switches, and 2-line Pythonic `if target and condition:` / `action() # scaled effect` syntax (including in Enemy Gambit Inspector).
+  - **Decluttered "Gilded Obsidian & Illuminated Script" UI:** Floating centered Title & Battle banners, slim glass Top HUD with clickable Relic counter, borderless inline RPG stat chips inside a Hero Ribbon, editorial underline tabs, and focused full-pane Chip Picker on mobile (`< 820px`).
 - **Iteration 2 (`v2-iter2`):**
   - **Studio Tabletop Lighting & Shadows:** ACES tonemapping, cool hemisphere IBL, tight `SHADOW_ORTHOGONAL` 2048×2048 PCF13 soft key shadows, cool rim lighting, attenuated warm lantern pools, matte stone finishes, and soft foot contact shadows.
   - **Kenney 2D RPG UI & Character Sheets:** Ornate `Fantasy UI Borders`, `UI Pack RPG Expansion` beveled buttons/panels, and `Game Icons` stat tiles (`ATK`, `MND`, `DEF`, `SPD`, `ROWS`) with hover tooltips and visual HP bars.

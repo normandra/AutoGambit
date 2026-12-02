@@ -50,7 +50,8 @@ func _run_all() -> void:
 		for gid in GambitDB.get_obtainable_ids(cat):
 			var bb: String = GambitFormatter.format_chip_bbcode(gid, false, sample_stats)
 			var tip: String = GambitFormatter.format_chip_tooltip(gid, false, sample_stats)
-			if bb.is_empty() or tip.is_empty() or bb.contains("{VAL}") or bb.contains("{DET}"):
+			var py: String = GambitDB.get_py_token(gid, false)
+			if bb.is_empty() or tip.is_empty() or py.is_empty() or bb.contains("{VAL}") or bb.contains("{DET}"):
 				fmt_ok = false
 			if cat == "action":
 				var kind: String = str(GambitDB.get_chip(gid).get("kind", ""))
@@ -58,7 +59,11 @@ func _run_all() -> void:
 					fmt_ok = false
 				if not (kind in ["buff", "surge"]) and not tip.contains("Scaling:"):
 					fmt_ok = false
-	_assert(fmt_ok, "GambitFormatter generates stat-colored BBCode and scaling tooltips for all obtainable Gambits")
+	var py_row0: String = GambitFormatter.format_pythonic_row_bbcode(0, "t_nearest_enemy", "c_always", "a_strike", 0, sample_stats, [], true)
+	var py_row1: String = GambitFormatter.format_pythonic_row_bbcode(1, "t_self", "c_self_no_shield", "a_brace", 0, sample_stats, [], false)
+	if not py_row0.contains("if") or not py_row0.contains("nearest_foe") or not py_row0.contains("strike()") or not py_row1.contains("elif") or not py_row1.contains("disabled"):
+		fmt_ok = false
+	_assert(fmt_ok, "GambitFormatter generates stat-colored BBCode, Pythonic tokens & if/elif syntax for all obtainable Gambits")
 
 	# Verify clean non-generic Title screen copy
 	var sub_txt: String = main_inst.title_overlay._sub_lbl.text.to_lower()
@@ -156,6 +161,19 @@ func _run_all() -> void:
 	var row1_before: int = int(run.party[0]["gambit_rows"][1]["action"])
 	_assert(run.reorder_gambit_row(u0_uid, 0, 1), "Reorder Gambit row succeeds")
 	_assert(int(run.party[0]["gambit_rows"][1]["action"]) == row0_before and int(run.party[0]["gambit_rows"][0]["action"]) == row1_before, "Reorder accurately swaps priority rows")
+
+	var row2_act: int = int(run.party[0]["gambit_rows"][2]["action"])
+	_assert(run.move_gambit_row(u0_uid, 2, 0), "FF12 direct move_gambit_row(2 -> 0) succeeds")
+	_assert(int(run.party[0]["gambit_rows"][0]["action"]) == row2_act and int(run.party[0]["gambit_rows"][1]["action"]) == row1_before, "Direct priority insert shifts intermediate rows accurately")
+
+	_assert(run.toggle_gambit_row_enabled(u0_uid, 0), "FF12 toggle_gambit_row_enabled toggles row 0 OFF")
+	var dis_hero: Dictionary = run.party[0].duplicate(true)
+	dis_hero["team"] = "player"
+	dis_hero["hp"] = 120.0
+	dis_hero["resolved_rows"] = GambitEngine.resolve_hero_rows(run.party[0], run)
+	var eval_res: Dictionary = GambitEngine.evaluate_unit(dis_hero, [dis_hero, dummy_foe], [0, 0, 0], [])
+	_assert(bool(eval_res.get("matched", false)) and int(eval_res.get("row_index", -1)) != 0, "GambitEngine cleanly skips toggled-OFF Gambit row")
+	run.toggle_gambit_row_enabled(u0_uid, 0)
 
 	# Upgrade + Gear Logic Crystal (+1 Gambit Row)
 	var any_chip_id: int = int(run.gambit_bag[0]["inst_id"])

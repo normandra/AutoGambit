@@ -25,6 +25,7 @@ static func resolve_hero_rows(unit: Dictionary, run_state: RunState) -> Array[Di
 			"condition": str(c_chip.get("gambit_id", "")),
 			"action": str(a_chip.get("gambit_id", "")),
 			"upgraded_slots": upg_count,
+			"enabled": bool(r.get("enabled", true)),
 		})
 	return resolved
 
@@ -47,6 +48,8 @@ static func evaluate_unit(actor: Dictionary, all_units: Array[Dictionary], row_c
 		if idx < row_cooldowns.size() and row_cooldowns[idx] > 0:
 			continue
 		var row: Dictionary = rows[idx]
+		if not bool(row.get("enabled", true)):
+			continue
 		var t_id: String = str(row.get("target", ""))
 		var c_id: String = str(row.get("condition", ""))
 		var a_id: String = str(row.get("action", ""))

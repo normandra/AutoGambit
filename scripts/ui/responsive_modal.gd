@@ -1,7 +1,7 @@
 class_name ResponsiveModal
 extends Control
 
-## Clamped safe modal container replacing fixed-size CenterContainer traps.
+## Clamped Gilded Obsidian modal container replacing fixed-size CenterContainer traps.
 
 signal closed
 
@@ -29,7 +29,7 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 
 	_dimmer = ColorRect.new()
 	_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_dimmer.color = Color(0.03, 0.04, 0.07, 0.72)
+	_dimmer.color = Color(0.02, 0.025, 0.045, 0.78)
 	_dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dimmer)
 
@@ -43,14 +43,21 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	_panel.custom_minimum_size = Vector2.ZERO
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panel.add_theme_stylebox_override("panel", UiTheme.make_panel_style(UiTheme.BG_PANEL, UiTheme.BORDER_GOLD.darkened(0.35), 10, 2))
+	var p_sb := UiTheme.make_panel_style(UiTheme.BG_PANEL, Color(0.86, 0.70, 0.36, 0.55), 10, 1)
+	p_sb.shadow_size = 14
+	p_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	p_sb.content_margin_left = 14
+	p_sb.content_margin_right = 14
+	p_sb.content_margin_top = 10
+	p_sb.content_margin_bottom = 12
+	_panel.add_theme_stylebox_override("panel", p_sb)
 	_margin.add_child(_panel)
-	UiTheme.attach_kenney_border(_margin, UiTheme.BORDER_GOLD, true)
+	UiTheme.attach_kenney_border(_margin, Color(0.86, 0.70, 0.36, 0.26), true)
 
 	_root_vbox = VBoxContainer.new()
 	_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root_vbox.add_theme_constant_override("separation", 8)
+	_root_vbox.add_theme_constant_override("separation", 6)
 	_panel.add_child(_root_vbox)
 
 	_header_box = BoxContainer.new()
@@ -70,13 +77,16 @@ func _init(p_title: String = "Modal", p_target_size: Vector2 = Vector2(780.0, 56
 	_close_btn.text = "Close"
 	_close_btn.icon = UiTheme.get_kenney_icon("close")
 	_close_btn.expand_icon = true
-	_close_btn.custom_minimum_size = Vector2(76, 34)
+	_close_btn.custom_minimum_size = Vector2(74, 30)
+	UiTheme.style_accent_button(_close_btn, Color(0.16, 0.19, 0.26), UiTheme.BORDER_SLATE)
 	_close_btn.visible = p_closable
 	_close_btn.pressed.connect(func():
 		visible = false
 		closed.emit()
 	)
 	_header_box.add_child(_close_btn)
+
+	_root_vbox.add_child(UiTheme.make_kenney_divider(Color(0.86, 0.70, 0.36, 0.42)))
 
 	_body_holder = MarginContainer.new()
 	_body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -127,6 +127,11 @@ func _run_audit() -> void:
 		await process_frame
 		await process_frame
 		_audit_visible_ui(m, vpf, tag + "_GambitEditor_Gambits")
+		if vp_sz.x < 820:
+			m.gambit_modal.open_mobile_picker_for_slot(0, "action")
+			await process_frame
+			await process_frame
+			_audit_visible_ui(m, vpf, tag + "_GambitEditor_MobilePicker")
 
 		# State G: Gambit Editor Modal (Gear & Relics tab)
 		m.gambit_modal.set_active_tab("gear")

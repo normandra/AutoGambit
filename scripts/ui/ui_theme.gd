@@ -1,23 +1,25 @@
 class_name UiTheme
 extends RefCounted
 
-## Kenney 2D UI (Fantasy Borders + RPG Expansion + Game Icons) theme,
-## semantic palette, and responsive UI control factories.
+## "Gilded Obsidian & Illuminated Script" UI Theme & Kenney 2D Asset Bridge:
+## Restrained obsidian glass surfaces, hairline borders, antique brass accents,
+## Kenney Game Icons & Fantasy Borders, and semantic Pythonic token styles.
 
-const BG_PANEL := Color(0.11, 0.13, 0.18, 0.97)
-const BG_CARD := Color(0.15, 0.18, 0.25, 0.97)
-const BG_DARK := Color(0.08, 0.095, 0.14, 0.96)
-const BORDER_SLATE := Color(0.45, 0.53, 0.68)
-const BORDER_GOLD := Color(0.96, 0.78, 0.34)
+const BG_PANEL := Color(0.068, 0.078, 0.112, 0.96)
+const BG_CARD := Color(0.095, 0.110, 0.155, 0.96)
+const BG_DARK := Color(0.048, 0.056, 0.084, 0.96)
+const BORDER_SLATE := Color(0.28, 0.34, 0.46, 0.85)
+const BORDER_GOLD := Color(0.86, 0.70, 0.36, 0.92)
 
-const COL_TARGET := Color(0.20, 0.54, 0.84)
-const COL_COND := Color(0.86, 0.56, 0.14)
-const COL_ACTION := Color(0.82, 0.25, 0.25)
-const COL_SUPPORT := Color(0.20, 0.64, 0.42)
-const COL_RELIC := Color(0.52, 0.34, 0.96)
-const COL_GOLD := Color(0.96, 0.78, 0.32)
-const COL_TEXT := Color(0.95, 0.97, 1.0)
-const COL_MUTED := Color(0.72, 0.77, 0.86)
+const COL_TARGET := Color(0.24, 0.62, 0.88)
+const COL_COND := Color(0.88, 0.62, 0.22)
+const COL_ACTION := Color(0.84, 0.30, 0.34)
+const COL_SUPPORT := Color(0.22, 0.68, 0.46)
+const COL_RELIC := Color(0.58, 0.42, 0.92)
+const COL_GOLD := Color(0.94, 0.78, 0.40)
+const COL_TEXT := Color(0.93, 0.95, 0.99)
+const COL_MUTED := Color(0.62, 0.68, 0.79)
+const COL_KW := Color(0.78, 0.57, 0.92)
 
 const TEX_PANEL_BLUE := "res://assets/kenney/ui/rpg/panel_blue.png"
 const TEX_PANEL_INSET := "res://assets/kenney/ui/rpg/panelInset_blue.png"
@@ -96,8 +98,7 @@ static func get_safe_vp_size(ctrl: Control) -> Vector2:
 	return Vector2(1280.0, 720.0)
 
 
-static func make_panel_style(bg: Color = BG_PANEL, border: Color = BORDER_SLATE, radius: int = 10, border_w: int = 2) -> StyleBox:
-	# Blend Kenney RPG 9-slice texture when slate/dark panel, keeping sharp colored border clarity
+static func make_panel_style(bg: Color = BG_PANEL, border: Color = BORDER_SLATE, radius: int = 8, border_w: int = 1) -> StyleBoxFlat:
 	var flat := StyleBoxFlat.new()
 	flat.bg_color = bg
 	flat.border_color = border
@@ -110,7 +111,65 @@ static func make_panel_style(bg: Color = BG_PANEL, border: Color = BORDER_SLATE,
 	return flat
 
 
-static func make_kenney_rpg_panel(tint: Color = Color(0.28, 0.32, 0.42, 0.96), inset: bool = false, pad_x: int = 10, pad_y: int = 8) -> StyleBox:
+static func make_left_accent_card_style(accent: Color, bg: Color = BG_CARD, radius: int = 7) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.88)
+	sb.border_width_left = 3
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+	return sb
+
+
+static func make_code_token_style(accent: Color, selected: bool = false, empty: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if empty:
+		sb.bg_color = Color(0.055, 0.065, 0.095, 0.85)
+		sb.border_color = BORDER_GOLD if selected else Color(0.32, 0.38, 0.50, 0.55)
+	else:
+		sb.bg_color = Color(accent.r * 0.22 + 0.05, accent.g * 0.22 + 0.06, accent.b * 0.22 + 0.08, 0.94)
+		sb.border_color = BORDER_GOLD if selected else Color(accent.r, accent.g, accent.b, 0.58)
+	sb.set_border_width_all(2 if selected else 1)
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	return sb
+
+
+static func make_tab_style(active: bool, accent: Color = BORDER_GOLD) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(accent.r * 0.16 + 0.06, accent.g * 0.16 + 0.07, accent.b * 0.16 + 0.10, 0.90) if active else Color(0.0, 0.0, 0.0, 0.0)
+	sb.border_color = accent if active else Color(0.32, 0.38, 0.48, 0.35)
+	sb.border_width_left = 0
+	sb.border_width_right = 0
+	sb.border_width_top = 0
+	sb.border_width_bottom = 2 if active else 1
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	return sb
+
+
+static func make_hairline(color: Color = Color(1.0, 1.0, 1.0, 0.08)) -> ColorRect:
+	var cr := ColorRect.new()
+	cr.color = color
+	cr.custom_minimum_size = Vector2(0, 1)
+	cr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return cr
+
+
+static func make_kenney_rpg_panel(tint: Color = Color(0.18, 0.22, 0.32, 0.96), inset: bool = false, pad_x: int = 10, pad_y: int = 8) -> StyleBox:
 	var tex: Texture2D = _load_tex(TEX_PANEL_INSET if inset else TEX_PANEL_BLUE)
 	if tex == null:
 		return make_panel_style(BG_PANEL, BORDER_SLATE)
@@ -128,40 +187,20 @@ static func make_kenney_rpg_panel(tint: Color = Color(0.28, 0.32, 0.42, 0.96), i
 	return sb
 
 
-static func make_button_style(bg: Color, border: Color, radius: int = 8, pressed: bool = false) -> StyleBox:
-	var tex: Texture2D = _load_tex(TEX_BTN_LONG_PRESSED if pressed else TEX_BTN_LONG)
-	if tex != null:
-		var sb := StyleBoxTexture.new()
-		sb.texture = tex
-		sb.texture_margin_left = 10
-		sb.texture_margin_right = 10
-		sb.texture_margin_top = 8
-		sb.texture_margin_bottom = 10
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		# Keep buttonLong_grey bright enough to read cleanly against white text
-		sb.modulate_color = Color(
-			clampf(bg.r * 1.15, 0.16, 1.0),
-			clampf(bg.g * 1.15, 0.16, 1.0),
-			clampf(bg.b * 1.15, 0.16, 1.0),
-			1.0
-		)
-		return sb
-
+static func make_button_style(bg: Color, border: Color, radius: int = 6, pressed: bool = false) -> StyleBox:
+	# Sleek beveled obsidian/metallic buttons instead of washed-out full-width slabs
 	var flat := StyleBoxFlat.new()
-	flat.bg_color = bg
-	flat.border_color = border
-	flat.border_width_left = 2
-	flat.border_width_right = 2
-	flat.border_width_top = 2
-	flat.border_width_bottom = 4
+	flat.bg_color = Color(bg.r, bg.g, bg.b, 0.94)
+	flat.border_color = Color(border.r, border.g, border.b, 0.78)
+	flat.border_width_left = 1
+	flat.border_width_right = 1
+	flat.border_width_top = 2 if pressed else 1
+	flat.border_width_bottom = 1 if pressed else 2
 	flat.set_corner_radius_all(radius)
 	flat.content_margin_left = 10
 	flat.content_margin_right = 10
-	flat.content_margin_top = 6
-	flat.content_margin_bottom = 6
+	flat.content_margin_top = 5
+	flat.content_margin_bottom = 5
 	return flat
 
 
@@ -188,7 +227,7 @@ static func make_kenney_divider(tint: Color = BORDER_GOLD) -> TextureRect:
 	tr.texture = _load_tex(TEX_DIVIDER)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.custom_minimum_size = Vector2(0, 6)
+	tr.custom_minimum_size = Vector2(0, 4)
 	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.modulate = tint
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,25 +240,49 @@ static func get_app_theme() -> Theme:
 	var t := Theme.new()
 	t.set_color("font_color", "Label", COL_TEXT)
 	t.set_font_size("font_size", "Label", 14)
-	t.set_font_size("font_size", "Button", 14)
+	t.set_font_size("font_size", "Button", 13)
 	t.set_color("font_color", "Button", COL_TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
-	t.set_color("font_pressed_color", "Button", Color(0.92, 0.96, 1.0))
-	t.set_color("font_disabled_color", "Button", Color(0.55, 0.59, 0.67))
-	t.set_stylebox("normal", "Button", make_button_style(Color(0.24, 0.29, 0.40), BORDER_SLATE, 8, false))
-	t.set_stylebox("hover", "Button", make_button_style(Color(0.32, 0.38, 0.52), Color(0.65, 0.74, 0.90), 8, false))
-	t.set_stylebox("pressed", "Button", make_button_style(Color(0.18, 0.22, 0.30), BORDER_GOLD, 8, true))
-	t.set_stylebox("disabled", "Button", make_button_style(Color(0.15, 0.17, 0.22), Color(0.26, 0.29, 0.36), 8, false))
-	t.set_stylebox("panel", "PanelContainer", make_kenney_rpg_panel(Color(0.24, 0.28, 0.38, 0.96)))
+	t.set_color("font_pressed_color", "Button", COL_GOLD)
+	t.set_color("font_disabled_color", "Button", Color(0.45, 0.50, 0.58))
+	t.set_stylebox("normal", "Button", make_button_style(Color(0.11, 0.135, 0.19), BORDER_SLATE, 6, false))
+	t.set_stylebox("hover", "Button", make_button_style(Color(0.16, 0.195, 0.27), Color(0.55, 0.65, 0.82), 6, false))
+	t.set_stylebox("pressed", "Button", make_button_style(Color(0.08, 0.10, 0.145), BORDER_GOLD, 6, true))
+	t.set_stylebox("disabled", "Button", make_button_style(Color(0.075, 0.085, 0.12), Color(0.20, 0.23, 0.30, 0.6), 6, false))
+	t.set_stylebox("panel", "PanelContainer", make_panel_style(BG_PANEL, BORDER_SLATE, 8, 1))
 	_theme_cache = t
 	return t
 
 
 static func style_accent_button(btn: Button, bg: Color, border: Color = Color.WHITE) -> void:
-	btn.add_theme_stylebox_override("normal", make_button_style(bg, border.darkened(0.15), 8, false))
-	btn.add_theme_stylebox_override("hover", make_button_style(bg.lightened(0.15), border, 8, false))
-	btn.add_theme_stylebox_override("pressed", make_button_style(bg.darkened(0.16), BORDER_GOLD, 8, true))
-	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.18, 0.20, 0.26), Color(0.28, 0.31, 0.38), 8, false))
+	var dark_bg := Color(bg.r * 0.52 + 0.04, bg.g * 0.52 + 0.05, bg.b * 0.52 + 0.07, 0.96)
+	var hov_bg := Color(bg.r * 0.68 + 0.06, bg.g * 0.68 + 0.07, bg.b * 0.68 + 0.09, 0.98)
+	var rim := Color(border.r, border.g, border.b, 0.72)
+	btn.add_theme_stylebox_override("normal", make_button_style(dark_bg, bg.lerp(rim, 0.45), 6, false))
+	btn.add_theme_stylebox_override("hover", make_button_style(hov_bg, border, 6, false))
+	btn.add_theme_stylebox_override("pressed", make_button_style(dark_bg.darkened(0.18), BORDER_GOLD, 6, true))
+	btn.add_theme_stylebox_override("disabled", make_button_style(Color(0.08, 0.09, 0.13, 0.8), Color(0.22, 0.25, 0.32, 0.5), 6, false))
+
+
+static func style_token_button(btn: Button, accent: Color, selected: bool = false, empty: bool = false) -> void:
+	var n_sb := make_code_token_style(accent, selected, empty)
+	var h_sb := make_code_token_style(accent.lightened(0.16), true, empty)
+	var p_sb := make_code_token_style(accent.darkened(0.12), true, empty)
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", h_sb)
+	btn.add_theme_stylebox_override("pressed", p_sb)
+	btn.add_theme_color_override("font_color", COL_MUTED if empty else accent.lightened(0.55))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+
+
+static func style_tab_button(btn: Button, active: bool, accent: Color = BORDER_GOLD) -> void:
+	var active_sb := make_tab_style(true, accent)
+	var idle_sb := make_tab_style(false, accent)
+	btn.add_theme_stylebox_override("normal", active_sb if active else idle_sb)
+	btn.add_theme_stylebox_override("hover", make_tab_style(true, accent.lightened(0.15)))
+	btn.add_theme_stylebox_override("pressed", active_sb)
+	btn.add_theme_color_override("font_color", COL_GOLD if active else COL_MUTED)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 
 
 static func make_wrap_label(text_str: String = "", font_size: int = 14, color: Color = COL_TEXT) -> Label:
