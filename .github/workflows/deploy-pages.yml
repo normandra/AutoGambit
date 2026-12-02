@@ -1,0 +1,81 @@
+name: Test, Export HTML5 & Deploy GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_TAG: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 headless binary & export templates
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v${GODOT_TAG}_linux.x86_64"
+          ln -sf "$HOME/godot/Godot_v${GODOT_TAG}_linux.x86_64" "$HOME/godot/godot"
+
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates_unpack
+          mv /tmp/templates_unpack/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_unpack
+
+      - name: Import Godot project resources
+        run: |
+          "$HOME/godot/godot" --headless --path . --import
+
+      - name: Tier 1 — Functional & State-Machine Gate (verify_game)
+        run: |
+          "$HOME/godot/godot" --headless --path . --script res://tests/verify_game.gd
+
+      - name: Tier 2 — Quantitative Balance Audit (balance_audit)
+        run: |
+          "$HOME/godot/godot" --headless --path . --script res://tests/balance_audit.gd
+
+      - name: Tier 3 — 6-Viewport + Cold-Boot Responsive UI Gate (ui_layout_audit)
+        run: |
+          "$HOME/godot/godot" --headless --path . --script res://tests/ui_layout_audit.gd
+
+      - name: Export HTML5 WebGL2 Release Build
+        run: |
+          mkdir -p build/web
+          "$HOME/godot/godot" --headless --path . --export-release "Web" build/web/index.html
+          ls -lh build/web
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build_and_test
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,186 @@
+extends SceneTree
+
+## Tier 1 Automated Functional & State-Machine Verification Gate (verify_game).
+
+var _failures: Array[String] = []
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		_failures.append("FAIL: " + msg)
+		printerr("  [FAIL] " + msg)
+	else:
+		print("  [PASS] " + msg)
+
+
+func _initialize() -> void:
+	call_deferred("_run_all")
+
+
+func _run_all() -> void:
+	print("=== Tier 1: AutoGambit Functional Verification ===")
+
+	# 1. Verify Main Scene Boot & Kenney 3D GLB Asset Loading
+	var main_packed: PackedScene = load("res://scenes/main.tscn")
+	_assert(main_packed != null, "Main scene loads cleanly")
+	var main_inst := main_packed.instantiate() as MainController
+	root.add_child(main_inst)
+	await process_frame
+	await process_frame
+	_assert(main_inst != null and main_inst.arena != null and main_inst.sfx != null, "MainController, BattleArena3D, and SfxBank instantiated cleanly")
+
+	var missing_glbs: Array[String] = []
+	for p in KenneyModelLibrary.get_all_manifest_paths():
+		var ps: PackedScene = KenneyModelLibrary.load_packed(p)
+		if ps == null:
+			missing_glbs.append(p)
+	_assert(missing_glbs.is_empty(), "All %d Kenney 3D GLB models load as PackedScene (missing=%s)" % [KenneyModelLibrary.get_all_manifest_paths().size(), str(missing_glbs)])
+
+	# 2. Verify Database Counts
+	var counts: Dictionary = GambitDB.get_counts()
+	_assert(int(counts["target"]) >= 10, "Target Gambits count (%d >= 10)" % int(counts["target"]))
+	_assert(int(counts["condition"]) >= 12, "Condition Gambits count (%d >= 12)" % int(counts["condition"]))
+	_assert(int(counts["action"]) >= 16, "Obtainable Action Gambits count (%d >= 16)" % int(counts["action"]))
+	_assert(UnitDB.HEROES.size() >= 7, "Playable Heroes count (%d >= 7)" % UnitDB.HEROES.size())
+	_assert(UnitDB.ENEMIES.size() >= 10, "Enemies + Act Boss count (%d >= 10)" % UnitDB.ENEMIES.size())
+	_assert(ItemDB.GEAR.size() >= 10, "Unit Gear count (%d >= 10)" % ItemDB.GEAR.size())
+	_assert(ItemDB.RELICS.size() >= 8, "Party Relics count (%d >= 8)" % ItemDB.RELICS.size())
+	_assert(EventDB.EVENTS.size() >= 8, "Dungeon Events count (%d >= 8)" % EventDB.EVENTS.size())
+
+	# 3. Verify Strict NO INNATE SKILLS Invariant
+	var no_gambit_hero: Dictionary = {
+		"uid": "h_empty", "name": "Empty Hero", "team": "player",
+		"hp": 120.0, "max_hp": 120.0, "atk": 30, "mnd": 20, "def": 5, "spd": 35,
+		"grid_pos": Vector2i(2, 1), "resolved_rows": [],
+	}
+	var dummy_foe: Dictionary = {
+		"uid": "e_dummy", "name": "Dummy", "team": "enemy",
+		"hp": 100.0, "max_hp": 100.0, "atk": 12, "mnd": 10, "def": 2, "spd": 28,
+		"grid_pos": Vector2i(0, 1),
+		"resolved_rows": [{"target": "t_nearest_enemy", "condition": "c_always", "action": "a_strike", "upgraded_slots": 0}],
+	}
+	var sim_empty := BattleSimulator.new()
+	sim_empty.setup_units([no_gambit_hero], [dummy_foe], [], 42)
+	var sum_empty: Dictionary = sim_empty.run_to_completion(0.1, 40.0)
+	_assert(not sim_empty.victory, "Unit with zero Action Gambits loses (no hidden innate attack)")
+	_assert(float(sum_empty["unit_damage"].get("h_empty", 0.0)) == 0.0, "Unit with zero Action Gambits deals exactly 0.0 damage")
+	_assert(int(sum_empty["waits_executed"]) > 0, "Unit with zero matching Gambits executes Wait (%d waits)" % int(sum_empty["waits_executed"]))
+
+	# 4. Verify Priority Ordering, Charge-Interrupt & Detonate Combo
+	var combo_hero: Dictionary = {
+		"uid": "h_combo", "name": "Tactician", "team": "player",
+		"hp": 220.0, "max_hp": 220.0, "atk": 22, "mnd": 24, "def": 6, "spd": 36,
+		"grid_pos": Vector2i(2, 1),
+		"resolved_rows": [
+			{"target": "t_charging_enemy", "condition": "c_target_charging", "action": "a_interrupt_bash", "upgraded_slots": 0},
+			{"target": "t_status_enemy", "condition": "c_target_has_status", "action": "a_detonate", "upgraded_slots": 0},
+			{"target": "t_nearest_enemy", "condition": "c_always", "action": "a_venom_dart", "upgraded_slots": 0},
+		],
+	}
+	var charger_foe: Dictionary = {
+		"uid": "e_boss_test", "name": "Charger", "team": "enemy", "is_boss": true,
+		"hp": 200.0, "max_hp": 200.0, "atk": 18, "mnd": 12, "def": 4, "spd": 30,
+		"grid_pos": Vector2i(0, 1),
+		"resolved_rows": [
+			{"target": "t_nearest_enemy", "condition": "c_every_3rd", "action": "a_sovereign_slam", "upgraded_slots": 0},
+			{"target": "t_nearest_enemy", "condition": "c_always", "action": "a_strike", "upgraded_slots": 0},
+		],
+	}
+	var sim_combo := BattleSimulator.new()
+	sim_combo.setup_units([combo_hero], [charger_foe], [], 77)
+	var sum_combo: Dictionary = sim_combo.run_to_completion(0.05, 50.0)
+	_assert(sim_combo.victory, "Interrupt + Venom/Detonate conditional hero wins test encounter")
+	_assert(int(sum_combo["interrupts_landed"]) >= 1, "Target Charging + Interrupt Bash cancels Boss Charge (%d landed)" % int(sum_combo["interrupts_landed"]))
+	var saw_detonate: bool = false
+	for k in sum_combo["gambit_counts"].keys():
+		if str(k).contains("Detonate"):
+			saw_detonate = true
+	_assert(saw_detonate, "Target Afflicted -> Detonate combo triggered after Venom Dart")
+
+	# 5. Verify Map DAG Reachability (Floor 1 -> Floor 10 Boss)
+	var run := RunState.new()
+	run.create_new_run(2026)
+	_assert(run.map_floors.size() == 10, "Map generates exactly 10 floors")
+	var reachable: Dictionary = {}
+	var queue: Array[String] = []
+	for n in run.map_floors[0]:
+		var nid: String = str(n["id"])
+		reachable[nid] = true
+		queue.append(nid)
+	while not queue.is_empty():
+		var cur_id: String = queue.pop_front()
+		var node: Dictionary = run.get_node_by_id(cur_id)
+		for nxt in node.get("next", []):
+			var nxt_id: String = str(nxt)
+			if not reachable.has(nxt_id):
+				reachable[nxt_id] = true
+				queue.append(nxt_id)
+	var boss_id: String = str(run.map_floors[9][0]["id"])
+	_assert(reachable.has(boss_id), "Floor 10 Boss node (%s) is reachable from Floor 1" % boss_id)
+
+	# 6. Exercise Complete Run State Flow (Starter Kit, Gambits, Shop, Salvage, Event, Campfire, Boss)
+	var bag_before: int = run.gambit_bag.size()
+	run.apply_starter_kit("venom")
+	_assert(run.gambit_bag.size() > bag_before, "Starter kit adds Gambit chips to bag")
+
+	var u0_uid: String = str(run.party[0]["uid"])
+	var row0_before: int = int(run.party[0]["gambit_rows"][0]["action"])
+	var row1_before: int = int(run.party[0]["gambit_rows"][1]["action"])
+	_assert(run.reorder_gambit_row(u0_uid, 0, 1), "Reorder Gambit row succeeds")
+	_assert(int(run.party[0]["gambit_rows"][1]["action"]) == row0_before and int(run.party[0]["gambit_rows"][0]["action"]) == row1_before, "Reorder accurately swaps priority rows")
+
+	# Upgrade + Gear Logic Crystal (+1 Gambit Row)
+	var any_chip_id: int = int(run.gambit_bag[0]["inst_id"])
+	_assert(run.upgrade_chip(any_chip_id), "Chip upgrade to + rank succeeds")
+	run.gear_bag.append("gear_logic_crystal")
+	_assert(run.equip_gear(u0_uid, 0, "gear_logic_crystal"), "Equipping Logic Crystal succeeds")
+	_assert(run.party[0]["gambit_rows"].size() == 4, "Logic Crystal expands hero Gambit rows from 3 to 4")
+
+	# Reposition formation
+	_assert(run.move_hero_tile(u0_uid, Vector2i(1, 2)), "Prep formation reposition succeeds")
+	_assert(run.party[0]["grid_pos"] == Vector2i(1, 2), "Hero grid_pos updated accurately")
+
+	# Shop buy & Salvage
+	run.gold = 300
+	main_inst.run_state = run
+	main_inst.shop_modal.open_shop(run)
+	var gold_pre_buy: int = run.gold
+	_assert(main_inst.shop_modal.buy_stock_index(0), "Shop purchase succeeds")
+	_assert(run.gold < gold_pre_buy, "Shop deducts gold accurately")
+	var last_chip: int = int(run.gambit_bag[run.gambit_bag.size() - 1]["inst_id"])
+	var refund: int = run.salvage_chip(last_chip)
+	_assert(refund > 0, "Salvaging Gambit chip refunds gold (+%dG)" % refund)
+
+	# Event resolution
+	var ev: Dictionary = EventDB.get_random_event(run.rng, [])
+	main_inst.event_modal.open_event(run, ev)
+	main_inst.event_modal.resolve_choice(ev["choices"][0])
+	_assert(main_inst.event_modal.visible, "Event resolves choice and shows outcome screen")
+
+	# Campfire recruit & heal
+	var party_before: int = run.party.size()
+	var rec: Dictionary = run.recruit_unit("hero_kael", true)
+	_assert(not rec.is_empty() and run.party.size() == party_before + 1, "Hero recruitment adds Kael to party")
+
+	# Floor 1 Battle full flow via MainController
+	main_inst._on_start_run_requested(101)
+	main_inst._on_starter_kit_selected("breaker")
+	var f1_nodes: Array[String] = main_inst.run_state.get_selectable_node_ids()
+	_assert(not f1_nodes.is_empty(), "Map offers selectable Floor 1 battle nodes")
+	main_inst._on_map_node_selected(f1_nodes[0])
+	_assert(main_inst.current_screen == MainController.GameScreen.BATTLE_PREP, "Entering Floor 1 opens Battle Prep")
+	main_inst._on_start_fight_requested()
+	_assert(main_inst.current_screen == MainController.GameScreen.BATTLE_LIVE, "Clicking FIGHT starts live Gambit simulation")
+	main_inst.sim.run_to_completion(0.1, 45.0)
+	_assert(main_inst.sim.victory, "Starter party wins Floor 1 live battle")
+	_assert(main_inst.current_screen == MainController.GameScreen.REWARD, "Floor 1 victory opens Reward Modal")
+
+	main_inst.queue_free()
+	await process_frame
+
+	if _failures.is_empty():
+		print("=== VERIFY_GAME PASSED (0 failures) ===")
+		quit(0)
+	else:
+		printerr("=== VERIFY_GAME FAILED (%d failures) ===" % _failures.size())
+		quit(1)
