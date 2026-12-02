@@ -94,6 +94,7 @@ func _init() -> void:
 	vb.add_child(_scroll)
 
 	_canvas = _DagCanvas.new()
+	_canvas.mouse_filter = Control.MOUSE_FILTER_PASS
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.node_pressed.connect(func(nid: String):
 		if not _scroll.was_recent_drag():

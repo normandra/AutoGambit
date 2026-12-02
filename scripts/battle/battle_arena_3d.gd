@@ -13,6 +13,16 @@ const PLAYER_ORIGIN_X: float = -4.25
 const ENEMY_ORIGIN_X: float = 1.30
 const GRID_ORIGIN_Z: float = -1.45
 
+const CAM_LOOK_BASE := Vector3(0.0, 0.45, 0.15)
+const CAM_VIEW_DIR := Vector3(0.0, 0.6078, 0.7941)
+const ARENA_FIT_HALF_W: float = 5.75
+const ARENA_FIT_HALF_H: float = 4.25
+const ARENA_FRONT_Z_OFFSET: float = 1.15
+const ZOOM_MIN: float = 0.45
+const ZOOM_MAX: float = 1.50
+const PAN_LIMIT_X: float = 4.8
+const PAN_LIMIT_Z: float = 3.2
+
 var camera: Camera3D
 var _environment: WorldEnvironment
 var _sun_light: DirectionalLight3D
@@ -27,6 +37,13 @@ var _player_pad_meshes: Dictionary = {}
 var _selected_hero_uid: String = ""
 var _prep_mode: bool = false
 var _flicker_t: float = 0.0
+
+var _last_vp_size: Vector2 = Vector2(1280.0, 720.0)
+var _base_dist: float = 12.34
+var _zoom_factor: float = 1.0
+var _zoom_target: float = 1.0
+var _pan_offset: Vector2 = Vector2.ZERO
+var _pan_target: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -48,6 +65,7 @@ func _process(delta: float) -> void:
 		var light: OmniLight3D = _torch_lights[i]
 		if is_instance_valid(light):
 			light.light_energy = 0.82 + 0.08 * sin(_flicker_t + float(i) * 1.9)
+	_apply_camera_transform(false, delta)
 
 
 func _setup_lighting_and_camera() -> void:
@@ -111,34 +129,84 @@ func _setup_lighting_and_camera() -> void:
 	camera.current = true
 	camera.fov = 38.0
 	camera.near = 0.2
-	camera.far = 80.0
+	camera.far = 120.0
 	add_child(camera)
 
 
 func update_camera_for_viewport(vp_size: Vector2) -> void:
 	if camera == null or vp_size.x <= 1.0 or vp_size.y <= 1.0:
 		return
+	_last_vp_size = vp_size
 	var aspect: float = vp_size.x / vp_size.y
 	if aspect < 0.75:
-		# Portrait phone: pull back & lift slightly so all 6x3 tiles fit comfortably between top & bottom UI
-		camera.fov = 44.0
-		camera.position = Vector3(0.0, 10.6, 13.8)
-		camera.look_at(Vector3(0.0, 0.45, 0.35), Vector3.UP)
+		camera.fov = 45.0
 	elif aspect < 1.2:
-		# Tablet / square
 		camera.fov = 41.0
-		camera.position = Vector3(0.0, 8.8, 11.4)
-		camera.look_at(Vector3(0.0, 0.45, 0.20), Vector3.UP)
 	elif vp_size.y < 520.0:
-		# Short mobile landscape
 		camera.fov = 39.0
-		camera.position = Vector3(0.0, 7.6, 10.0)
-		camera.look_at(Vector3(0.0, 0.50, 0.10), Vector3.UP)
 	else:
-		# Desktop 16:9
-		camera.fov = 37.5
-		camera.position = Vector3(0.0, 7.5, 9.8)
-		camera.look_at(Vector3(0.0, 0.50, 0.15), Vector3.UP)
+		camera.fov = 38.0
+
+	var tan_v: float = tan(deg_to_rad(camera.fov * 0.5))
+	var tan_h: float = tan_v * aspect
+	var d_x: float = ARENA_FIT_HALF_W / maxf(0.10, tan_h) + ARENA_FRONT_Z_OFFSET
+	var d_y: float = ARENA_FIT_HALF_H / maxf(0.15, tan_v)
+	_base_dist = clampf(maxf(d_x, d_y), 11.5, 36.0)
+	_apply_camera_transform(true)
+
+
+func _apply_camera_transform(instant: bool = false, delta: float = 0.016) -> void:
+	if camera == null:
+		return
+	if instant:
+		_zoom_factor = _zoom_target
+		_pan_offset = _pan_target
+	else:
+		var t: float = minf(1.0, delta * 12.0)
+		_zoom_factor = lerpf(_zoom_factor, _zoom_target, t)
+		_pan_offset = _pan_offset.lerp(_pan_target, t)
+
+	var cur_dist: float = _base_dist * _zoom_factor
+	var look_pt: Vector3 = CAM_LOOK_BASE + Vector3(_pan_offset.x, 0.0, _pan_offset.y)
+	camera.position = look_pt + CAM_VIEW_DIR.normalized() * cur_dist
+	camera.look_at(look_pt, Vector3.UP)
+
+	if _environment != null and _environment.environment != null:
+		_environment.environment.fog_depth_begin = maxf(14.5, cur_dist + 4.5)
+		_environment.environment.fog_depth_end = maxf(30.0, cur_dist + 24.0)
+	if _sun_light != null:
+		_sun_light.directional_shadow_max_distance = maxf(24.0, cur_dist + 14.0)
+
+
+func zoom_by_factor(mult: float) -> void:
+	_zoom_target = clampf(_zoom_target * mult, ZOOM_MIN, ZOOM_MAX)
+
+
+func pan_by_screen_delta(screen_delta: Vector2) -> void:
+	if camera == null:
+		return
+	var vp_h: float = maxf(1.0, _last_vp_size.y)
+	var world_h: float = 2.0 * (_base_dist * _zoom_target) * tan(deg_to_rad(camera.fov * 0.5))
+	var world_per_px: float = world_h / vp_h
+	_pan_target.x = clampf(_pan_target.x - screen_delta.x * world_per_px, -PAN_LIMIT_X, PAN_LIMIT_X)
+	_pan_target.y = clampf(_pan_target.y - screen_delta.y * world_per_px * 1.15, -PAN_LIMIT_Z, PAN_LIMIT_Z)
+
+
+func reset_camera(instant: bool = false) -> void:
+	_zoom_target = 1.0
+	_pan_target = Vector2.ZERO
+	if instant:
+		_apply_camera_transform(true)
+
+
+func get_camera_state() -> Dictionary:
+	return {
+		"zoom": _zoom_factor,
+		"zoom_target": _zoom_target,
+		"pan": _pan_offset,
+		"pan_target": _pan_target,
+		"base_dist": _base_dist,
+	}
 
 
 func _build_kenney_dungeon_stage() -> void:

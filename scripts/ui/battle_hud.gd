@@ -10,6 +10,8 @@ signal start_fight_requested
 signal edit_gambits_requested
 signal speed_toggled(new_speed: float)
 signal pause_toggled(is_paused: bool)
+signal camera_zoom_requested(mult: float)
+signal camera_reset_requested
 
 var _world_layer: Control
 var _chrome_margin: MarginContainer
@@ -19,6 +21,10 @@ var _banner_lbl: Label
 var _boss_bar_box: VBoxContainer
 var _boss_hp_bar: ProgressBar
 var _charge_lbl: Label
+var _cam_panel: PanelContainer
+var _cam_out_btn: Button
+var _cam_fit_btn: Button
+var _cam_in_btn: Button
 var _bottom_dock: PanelContainer
 var _prep_btns_box: BoxContainer
 var _live_box: VBoxContainer
@@ -60,6 +66,7 @@ func _init() -> void:
 	_chrome_vbox = VBoxContainer.new()
 	_chrome_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_chrome_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_chrome_vbox.add_theme_constant_override("separation", 4)
 	_chrome_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chrome_margin.add_child(_chrome_vbox)
 
@@ -107,6 +114,43 @@ func _init() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chrome_vbox.add_child(spacer)
+
+	# Compact Floating Camera Controls Pill (- / Fit / +)
+	_cam_panel = PanelContainer.new()
+	_cam_panel.name = "BattleCameraControls"
+	_cam_panel.clip_contents = true
+	_cam_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_cam_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	_cam_panel.add_theme_stylebox_override("panel", UiTheme.make_card_skin_style(UiTheme.BORDER_GOLD, 6, 4))
+	_chrome_vbox.add_child(_cam_panel)
+
+	var cam_hb := HBoxContainer.new()
+	cam_hb.add_theme_constant_override("separation", 4)
+	_cam_panel.add_child(cam_hb)
+
+	_cam_out_btn = Button.new()
+	_cam_out_btn.name = "CameraZoomOutButton"
+	_cam_out_btn.text = "-"
+	_cam_out_btn.tooltip_text = "Zoom Out Camera"
+	_cam_out_btn.custom_minimum_size = Vector2(32, 28)
+	_cam_out_btn.pressed.connect(func(): camera_zoom_requested.emit(1.18))
+	cam_hb.add_child(_cam_out_btn)
+
+	_cam_fit_btn = Button.new()
+	_cam_fit_btn.name = "CameraFitButton"
+	_cam_fit_btn.text = "Fit"
+	_cam_fit_btn.tooltip_text = "Reset & Auto-Fit Battle Camera"
+	_cam_fit_btn.custom_minimum_size = Vector2(40, 28)
+	_cam_fit_btn.pressed.connect(func(): camera_reset_requested.emit())
+	cam_hb.add_child(_cam_fit_btn)
+
+	_cam_in_btn = Button.new()
+	_cam_in_btn.name = "CameraZoomInButton"
+	_cam_in_btn.text = "+"
+	_cam_in_btn.tooltip_text = "Zoom In Camera"
+	_cam_in_btn.custom_minimum_size = Vector2(32, 28)
+	_cam_in_btn.pressed.connect(func(): camera_zoom_requested.emit(0.84))
+	cam_hb.add_child(_cam_in_btn)
 
 	# Centered Compact Floating Bottom Dock (Sculpted Gold-Bronze Plaque)
 	_bottom_dock = PanelContainer.new()
@@ -236,6 +280,15 @@ func _relayout() -> void:
 		_bottom_dock.custom_minimum_size.x = minf(maxf(220.0, vp.x - 24.0), 460.0)
 	if _feed_lbl != null:
 		_feed_lbl.visible = vp.y >= 460.0
+	if _cam_out_btn != null:
+		var btn_h: float = 26.0 if vp.y < 440.0 else 28.0
+		_cam_out_btn.custom_minimum_size = Vector2(32, btn_h)
+		_cam_fit_btn.custom_minimum_size = Vector2(40, btn_h)
+		_cam_in_btn.custom_minimum_size = Vector2(32, btn_h)
+
+
+func is_inspector_open() -> bool:
+	return _inspector_modal != null and _inspector_modal.visible
 
 
 func begin_prep(encounter_title: String, units: Array[Dictionary]) -> void:
@@ -249,7 +302,7 @@ func begin_prep(encounter_title: String, units: Array[Dictionary]) -> void:
 	_boss_bar_box.visible = false
 	_charge_lbl.visible = false
 	_banner_lbl.text = "%s · Deployment" % encounter_title
-	_banner_lbl.tooltip_text = "Tap an ally then a blue pad to reposition, or tap an enemy to inspect its Gambits."
+	_banner_lbl.tooltip_text = "Tap an ally then a blue pad to move, tap an enemy to inspect, or drag/pinch to pan & zoom."
 	_feed_lines.clear()
 	_rebuild_unit_widgets(units)
 

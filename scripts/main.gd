@@ -43,6 +43,17 @@ var _battle_speed: float = 1.0
 var _battle_paused: bool = false
 var _review_mode: bool = false
 
+var _active_touches: Dictionary = {}
+var _touch_press_pos: Vector2 = Vector2.ZERO
+var _touch_dragged: bool = false
+var _touch_was_pinch: bool = false
+var _last_touch_msec: int = 0
+var _mouse_left_down: bool = false
+var _mouse_pan_down: bool = false
+var _mouse_press_pos: Vector2 = Vector2.ZERO
+var _mouse_last_pos: Vector2 = Vector2.ZERO
+var _mouse_dragged: bool = false
+
 
 func _ready() -> void:
 	_detect_review_mode()
@@ -96,6 +107,8 @@ func _build_ui_screens() -> void:
 	battle_hud.edit_gambits_requested.connect(func(): open_gambit_editor())
 	battle_hud.speed_toggled.connect(func(spd: float): _battle_speed = spd)
 	battle_hud.pause_toggled.connect(func(p: bool): _battle_paused = p)
+	battle_hud.camera_zoom_requested.connect(func(mult: float): arena.zoom_by_factor(mult))
+	battle_hud.camera_reset_requested.connect(func(): arena.reset_camera())
 	ui_layer.add_child(battle_hud)
 
 	# Keep TopHudBar above MapView and BattleHud for rendering & pointer input, below modals
@@ -216,7 +229,17 @@ func _sync_offsets() -> void:
 		battle_hud.set_top_offset(bar_h)
 
 
+func _clear_camera_gestures() -> void:
+	_active_touches.clear()
+	_touch_dragged = false
+	_touch_was_pinch = false
+	_mouse_left_down = false
+	_mouse_pan_down = false
+	_mouse_dragged = false
+
+
 func _hide_all_screens() -> void:
+	_clear_camera_gestures()
 	title_overlay.visible = false
 	starter_modal.visible = false
 	map_view.visible = false
@@ -234,6 +257,8 @@ func show_title() -> void:
 	_hide_all_screens()
 	top_hud.visible = false
 	title_overlay.visible = true
+	if arena != null:
+		arena.reset_camera(true)
 	arena.populate_diorama_showcase()
 
 
@@ -344,6 +369,8 @@ func _enter_battle_prep(node_type: String) -> void:
 	_hide_all_screens()
 	top_hud.visible = true
 	battle_hud.visible = true
+	if arena != null:
+		arena.reset_camera(true)
 	_current_encounter = EncounterDB.build_encounter(run_state.floor_index, node_type, run_state.act_number, run_state.rng)
 	_selected_prep_hero_uid = str(run_state.party[0]["uid"]) if not run_state.party.is_empty() else ""
 	_refresh_prep_visuals()
@@ -612,13 +639,111 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if current_screen != GameScreen.BATTLE_PREP and current_screen != GameScreen.BATTLE_LIVE:
 		return
-	if gambit_modal.visible:
+	if gambit_modal.visible or battle_hud.is_inspector_open():
 		return
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			arena.handle_screen_tap(mb.position)
-	elif event is InputEventScreenTouch:
+
+	if event is InputEventScreenTouch:
+		_last_touch_msec = Time.get_ticks_msec()
 		var st := event as InputEventScreenTouch
 		if st.pressed:
-			arena.handle_screen_tap(st.position)
+			_active_touches[st.index] = st.position
+			if _active_touches.size() == 1:
+				_touch_press_pos = st.position
+				_touch_dragged = false
+				_touch_was_pinch = false
+			else:
+				_touch_was_pinch = true
+				_touch_dragged = true
+		else:
+			var release_pos: Vector2 = st.position
+			_active_touches.erase(st.index)
+			if _active_touches.is_empty() and not _touch_dragged and not _touch_was_pinch:
+				arena.handle_screen_tap(release_pos)
+
+	elif event is InputEventScreenDrag:
+		_last_touch_msec = Time.get_ticks_msec()
+		var sd := event as InputEventScreenDrag
+		if not _active_touches.has(sd.index):
+			_active_touches[sd.index] = sd.position
+		if _active_touches.size() == 1:
+			var prev: Vector2 = _active_touches[sd.index]
+			_active_touches[sd.index] = sd.position
+			if not _touch_dragged and sd.position.distance_to(_touch_press_pos) >= 12.0:
+				_touch_dragged = true
+			if _touch_dragged:
+				arena.pan_by_screen_delta(sd.position - prev)
+		elif _active_touches.size() >= 2:
+			_touch_was_pinch = true
+			_touch_dragged = true
+			var keys: Array = _active_touches.keys()
+			var k0 = keys[0]
+			var k1 = keys[1]
+			var old_p0: Vector2 = _active_touches[k0]
+			var old_p1: Vector2 = _active_touches[k1]
+			var old_mid: Vector2 = (old_p0 + old_p1) * 0.5
+			var old_dist: float = old_p0.distance_to(old_p1)
+			_active_touches[sd.index] = sd.position
+			var new_p0: Vector2 = _active_touches[k0]
+			var new_p1: Vector2 = _active_touches[k1]
+			var new_mid: Vector2 = (new_p0 + new_p1) * 0.5
+			var new_dist: float = new_p0.distance_to(new_p1)
+			if old_dist > 8.0 and new_dist > 8.0:
+				arena.zoom_by_factor(clampf(old_dist / new_dist, 0.75, 1.35))
+			arena.pan_by_screen_delta(new_mid - old_mid)
+
+	elif event is InputEventMagnifyGesture:
+		var mg := event as InputEventMagnifyGesture
+		arena.zoom_by_factor(1.0 / clampf(mg.factor, 0.65, 1.5))
+
+	elif event is InputEventPanGesture:
+		var pg := event as InputEventPanGesture
+		arena.pan_by_screen_delta(-pg.delta * 20.0)
+
+	elif event is InputEventMouseButton:
+		if not _active_touches.is_empty() or (Time.get_ticks_msec() - _last_touch_msec) < 350:
+			return
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			arena.zoom_by_factor(0.88)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			arena.zoom_by_factor(1.13)
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_mouse_left_down = true
+				_mouse_press_pos = mb.position
+				_mouse_last_pos = mb.position
+				_mouse_dragged = false
+			else:
+				if _mouse_left_down and not _mouse_dragged:
+					arena.handle_screen_tap(mb.position)
+				_mouse_left_down = false
+				_mouse_dragged = false
+		elif mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_mouse_pan_down = mb.pressed
+			if mb.pressed:
+				_mouse_last_pos = mb.position
+
+	elif event is InputEventMouseMotion:
+		if not _active_touches.is_empty() or (Time.get_ticks_msec() - _last_touch_msec) < 350:
+			return
+		var mm := event as InputEventMouseMotion
+		if _mouse_pan_down:
+			arena.pan_by_screen_delta(mm.position - _mouse_last_pos)
+			_mouse_last_pos = mm.position
+		elif _mouse_left_down:
+			if not _mouse_dragged and mm.position.distance_to(_mouse_press_pos) >= 12.0:
+				_mouse_dragged = true
+			if _mouse_dragged:
+				arena.pan_by_screen_delta(mm.position - _mouse_last_pos)
+			_mouse_last_pos = mm.position
+
+	elif event is InputEventKey:
+		var kev := event as InputEventKey
+		if kev.pressed and not kev.echo:
+			var kcode: Key = kev.keycode
+			if kcode == KEY_EQUAL or kcode == KEY_KP_ADD:
+				arena.zoom_by_factor(0.86)
+			elif kcode == KEY_MINUS or kcode == KEY_KP_SUBTRACT:
+				arena.zoom_by_factor(1.16)
+			elif kcode == KEY_R or kcode == KEY_0 or kcode == KEY_KP_0:
+				arena.reset_camera()

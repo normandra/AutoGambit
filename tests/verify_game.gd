@@ -239,6 +239,85 @@ func _run_all() -> void:
 	_assert(main_inst.sim.victory, "Starter party wins Floor 1 live battle")
 	_assert(main_inst.current_screen == MainController.GameScreen.REWARD, "Floor 1 victory opens Reward Modal")
 
+	# Mobile Touch Scrolling over child Button inside TouchScrollContainer
+	get_root().size = Vector2i(390, 844)
+	main_inst.show_map()
+	await process_frame
+	await process_frame
+	var map_scroll: TouchScrollContainer = main_inst.map_view._scroll
+	map_scroll.scroll_vertical = 0
+	var btn_nodes: Array = map_scroll.find_children("", "Button", true, false)
+	var target_btn: Button = null
+	for bn in btn_nodes:
+		if bn is Button and (bn as Button).visible and map_scroll.get_global_rect().intersects((bn as Button).get_global_rect()):
+			target_btn = bn as Button
+			break
+	if target_btn != null:
+		var touch_pt: Vector2 = target_btn.get_global_rect().get_center()
+		var st_down := InputEventScreenTouch.new()
+		st_down.index = 0
+		st_down.pressed = true
+		st_down.position = touch_pt
+		map_scroll._input(st_down)
+
+		var sd1 := InputEventScreenDrag.new()
+		sd1.index = 0
+		sd1.position = touch_pt + Vector2(0, -24)
+		map_scroll._input(sd1)
+
+		var sd2 := InputEventScreenDrag.new()
+		sd2.index = 0
+		sd2.position = touch_pt + Vector2(0, -96)
+		map_scroll._input(sd2)
+
+		var st_up := InputEventScreenTouch.new()
+		st_up.index = 0
+		st_up.pressed = false
+		st_up.position = touch_pt + Vector2(0, -96)
+		map_scroll._input(st_up)
+	_assert(map_scroll.scroll_vertical > 0, "TouchScrollContainer scrolls vertically when touching over a child Button (y=%d)" % map_scroll.scroll_vertical)
+	_assert(map_scroll.was_recent_drag(), "TouchScrollContainer marks recent drag to suppress accidental button click")
+
+	# Portrait & Desktop Zero-Cutoff Battle Camera Framing
+	main_inst._on_map_node_selected(f1_nodes[0])
+	for vp_sz in [Vector2(390.0, 844.0), Vector2(1280.0, 720.0)]:
+		get_root().size = Vector2i(int(vp_sz.x), int(vp_sz.y))
+		await process_frame
+		var actual_sz: Vector2 = main_inst.get_viewport().get_visible_rect().size
+		main_inst.arena.update_camera_for_viewport(actual_sz)
+		main_inst.arena.reset_camera(true)
+		await process_frame
+		var all_in_frame: bool = true
+		var bad_detail: String = ""
+		for tm in ["player", "enemy"]:
+			for gx in range(3):
+				for gz in range(3):
+					var wpt: Vector3 = main_inst.arena.grid_to_world(tm, Vector2i(gx, gz)) + Vector3(0.0, 0.65, 0.0)
+					if main_inst.arena.camera.is_position_behind(wpt):
+						all_in_frame = false
+						bad_detail = "%s (%d,%d) behind camera" % [tm, gx, gz]
+					else:
+						var sp: Vector2 = main_inst.arena.camera.unproject_position(wpt)
+						if sp.x < 8.0 or sp.x > actual_sz.x - 8.0 or sp.y < 8.0 or sp.y > actual_sz.y - 8.0:
+							all_in_frame = false
+							bad_detail = "%s (%d,%d) at %.1f,%.1f (vp %.0fx%.0f)" % [tm, gx, gz, sp.x, sp.y, actual_sz.x, actual_sz.y]
+		_assert(all_in_frame, "All 6x3 tiles fit cleanly in window %.0fx%.0f / vp %.0fx%.0f (%s)" % [vp_sz.x, vp_sz.y, actual_sz.x, actual_sz.y, bad_detail])
+
+	# Camera Zoom, Pan & Reset Clamping
+	main_inst.arena.zoom_by_factor(0.70)
+	main_inst.arena.pan_by_screen_delta(Vector2(120.0, -40.0))
+	main_inst.arena._process(1.0)
+	var cstate: Dictionary = main_inst.arena.get_camera_state()
+	_assert(float(cstate["zoom_target"]) < 0.80, "Camera zoom_by_factor(0.70) zooms in")
+	_assert(absf((cstate["pan_target"] as Vector2).x) > 0.05, "Camera pan_by_screen_delta shifts horizontal pan target")
+	main_inst.arena.zoom_by_factor(0.10)
+	_assert(float(main_inst.arena.get_camera_state()["zoom_target"]) >= BattleArena3D.ZOOM_MIN, "Camera zoom clamps at ZOOM_MIN")
+	main_inst.arena.zoom_by_factor(10.0)
+	_assert(float(main_inst.arena.get_camera_state()["zoom_target"]) <= BattleArena3D.ZOOM_MAX, "Camera zoom clamps at ZOOM_MAX")
+	main_inst.arena.reset_camera(true)
+	var reset_state: Dictionary = main_inst.arena.get_camera_state()
+	_assert(is_equal_approx(float(reset_state["zoom"]), 1.0) and (reset_state["pan"] as Vector2).length() < 0.01, "Camera reset_camera(true) restores 1.0x centered Fit framing")
+
 	main_inst.queue_free()
 	await process_frame
 
